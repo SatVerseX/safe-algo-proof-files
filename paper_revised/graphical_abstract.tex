@@ -1,0 +1,168 @@
+\documentclass[border=3pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,shadows,patterns,positioning,shapes.geometric}
+\renewcommand{\sfdefault}{phv}
+\input{numbers}
+\definecolor{ieeeblue}{HTML}{004393}
+\definecolor{ieeeteal}{HTML}{007267}
+\definecolor{absgreen}{HTML}{E5F1D4}
+\colorlet{knn}{blue!85!black}
+\colorlet{safe}{red!85!black}
+\colorlet{cs}{green!50!black}
+\colorlet{tpath}{blue!70!black}
+\colorlet{spath}{red!75!black}
+
+% map pin: \pin{x}{y}{colour}
+\newcommand{\pin}[3]{%
+  \fill[#3] ($(#1,#2)+(-0.075,0.02)$) -- (#1,#2-0.16) -- ($(#1,#2)+(0.075,0.02)$) -- cycle;
+  \fill[#3] (#1,#2+0.03) circle (0.085);
+  \fill[white] (#1,#2+0.03) circle (0.032);}
+% panel frame with numbered header: \panel{x0}{y0}{x1}{y1}{number}{title}{colour}
+\newcommand{\panel}[7]{%
+  \fill[white, rounded corners=6pt, drop shadow={opacity=0.18, shadow xshift=0.6mm, shadow yshift=-0.6mm}]
+    (#1,#2) rectangle (#3,#4);
+  \draw[#7, line width=0.8pt, rounded corners=6pt] (#1,#2) rectangle (#3,#4);
+  \fill[#7, rounded corners=6pt] (#1,#4) rectangle (#3,#4-0.5);
+  \fill[#7] (#1,#4-0.32) rectangle (#3,#4-0.5);
+  \node[circle, fill=white, text=#7, font=\bfseries\scriptsize, inner sep=1pt, minimum size=11pt]
+    at (#1+0.3,#4-0.25) {#5};
+  \node[anchor=west, text=white, font=\bfseries\footnotesize] at (#1+0.52,#4-0.25) {#6};}
+
+\begin{document}
+\sffamily
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=2.2mm]}]
+
+\ifdefined\notitle\else
+\node[font=\bfseries\large, text=ieeeblue] at (9.3,6.75)
+  {SAFE: Station-Aware Fusion of Temporal and Spatial Estimates};
+\fi
+
+% ================================================================ 1. problem
+\panel{0}{0}{3.7}{6.2}{1}{Sparse sensing}{ieeeteal}
+\begin{scope}
+  \clip[rounded corners=4pt] (0.2,1.45) rectangle (3.5,5.5);
+  \fill[ieeeteal!6] (0.2,1.45) rectangle (3.5,5.5);
+  \foreach \x in {0.6,1.1,...,3.5} \draw[ieeeteal!15] (\x,1.25) -- (\x,5.5);
+  \foreach \y in {1.6,2.1,...,5.5} \draw[ieeeteal!15] (0.2,\y) -- (3.5,\y);
+  \draw[blue!25, line width=5pt, line cap=round]
+    plot[smooth, tension=0.8] coordinates {(0.1,3.05) (0.8,3.45) (1.6,2.95) (2.4,3.35) (3.6,2.9)};
+\end{scope}
+% stations: sensed (teal) and not sensed (grey)
+\foreach \x/\y in {0.55/4.9, 1.45/4.55, 2.9/4.95, 0.7/2.3, 2.2/2.0, 3.15/2.45, 1.2/3.9}
+  {\pin{\x}{\y}{ieeeteal}}
+\foreach \x/\y in {2.2/4.1, 1.0/1.85, 3.05/3.95, 2.75/1.75, 0.45/3.75, 1.75/2.45}
+  {\pin{\x}{\y}{black!30}}
+% the missing reading
+\foreach \r/\o in {0.22/0.9, 0.36/0.55, 0.5/0.25}
+  \draw[safe, opacity=\o, line width=0.7pt] (1.95,3.55) circle (\r);
+\pin{1.95}{3.55}{safe}
+\node[circle, fill=safe, text=white, font=\bfseries\tiny, inner sep=0.6pt] at (2.2,3.85) {?};
+\node[align=center, text width=3.4cm, font=\tiny] at (1.85,0.72)
+  {{\scriptsize\bfseries Most readings are missing.}\\[1pt] KNN-ST ranks every reading by one distance $d_{ST}$, so the same station is just another neighbour.};
+
+% ================================================================ 2. temporal path
+\panel{4.2}{3.25}{9.0}{6.2}{2}{Temporal path: same station}{tpath}
+\begin{scope}[shift={(4.5,3.75)}]
+  \draw[->, black!60] (0,0) -- (2.85,0) node[below left, black!70, font=\tiny] {time};
+  \draw[->, black!60] (0,0) -- (0,1.55) node[left, black!70, font=\tiny, rotate=90, anchor=south] {PM2.5};
+  \fill[tpath!10] (0.75,0.02) rectangle (2.0,1.45);
+  % true signal (unknown inside the gap)
+  \draw[black!25, line width=0.9pt] plot[smooth, tension=0.7]
+    coordinates {(0.1,0.55) (0.4,0.7) (0.75,0.8) (1.1,1.12) (1.45,1.0) (1.75,1.18) (2.0,1.05) (2.35,1.2) (2.7,1.02)};
+  \foreach \x/\y in {0.1/0.55, 0.4/0.7, 2.35/1.2, 2.7/1.02}
+    \fill[black!45] (\x,\y) circle (0.045);
+  \fill[tpath] (0.75-0.07,0.8-0.07) rectangle ++(0.14,0.14);
+  \fill[tpath] (2.0-0.07,1.05-0.07) rectangle ++(0.14,0.14);
+  \draw[tpath, densely dashed, line width=1pt] (0.75,0.8) -- (2.0,1.05);
+  \node[star, star points=5, fill=safe, inner sep=1.4pt] at (1.25,0.9) {};
+  \node[font=\tiny, text=tpath] at (1.55,0.7) {$v_T$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, tpath] (0.75,-0.05) -- (2.0,-0.05)
+    node[midway, below=2pt, font=\tiny] {gap $g$};
+  \node[font=\tiny, text=black!60] at (0.75,1.58) {$t_b$};
+  \node[font=\tiny, text=black!60] at (2.0,1.58) {$t_a$};
+\end{scope}
+% confidence curve icon
+\begin{scope}[shift={(7.55,3.85)}]
+  \draw[black!50, ->] (0,0) -- (1.3,0);
+  \draw[black!50, ->] (0,0) -- (0,1.1);
+  \draw[tpath, line width=1pt, domain=0:1.2, samples=30] plot (\x, {1/(1+\x/0.25)});
+  \node[font=\tiny, text=tpath] at (0.8,1.3) {$c_T=\frac{1}{1+g/\tau}$};
+  \node[font=\tiny, text=black!60, below] at (0.65,0) {gap $g$};
+\end{scope}
+
+% ================================================================ 3. spatial path
+\panel{4.2}{0}{9.0}{3.0}{3}{Spatial path: KNN-ST}{spath}
+\begin{scope}[shift={(5.75,1.15)}]
+  \foreach \r in {0.4,0.75,1.1} \draw[spath!35, dashed] (0,0) circle (\r);
+  \foreach \a/\r in {35/0.95, 160/1.3, 250/1.05, 300/1.25, 95/1.35, 200/0.6}
+    \fill[black!30] (\a:\r) circle (0.05);
+  \foreach \a/\r in {20/0.3, 140/0.42, 230/0.55, 330/0.7} {
+    \draw[spath, line width=0.8pt] (0,0) -- (\a:\r);
+    \fill[spath] (\a:\r) circle (0.075);}
+  \node[star, star points=5, fill=safe, inner sep=1.4pt] at (0,0) {};
+\end{scope}
+\node[align=left, anchor=west, text width=2.0cm, font=\tiny] at (7.0,1.3)
+  {$k=4$ nearest readings by $d_{ST}$, weighted by $1/D_i$ $\Rightarrow v_S$\\[4pt]
+   {\color{spath}$c_S=\dfrac{1}{1+\bar D/\delta}$}};
+
+% ================================================================ 4. fusion
+\panel{9.5}{0}{13.3}{6.2}{4}{Gap-aware fusion}{ieeeblue}
+% two streams into the mixer
+\draw[tpath, line width=2.2pt, ->] (9.0,4.7) .. controls (10.0,4.7) and (10.6,4.3) .. (11.05,3.95);
+\draw[spath, line width=2.2pt, ->] (9.0,2.45) .. controls (9.9,2.45) and (10.5,2.75) .. (10.95,3.15);
+\node[circle, draw=ieeeblue, line width=1.2pt, fill=ieeeblue!8, minimum size=1.15cm, font=\large] (mix)
+  at (11.4,3.55) {$\lambda$};
+\node[font=\tiny, text=ieeeblue, align=center] at (11.4,4.55) {$\lambda=\dfrac{c_T}{c_T+c_S}$};
+% slider
+\begin{scope}[shift={(9.85,1.85)}]
+  \fill[safe!18] (0,-0.09) rectangle (0.15*3.1,0.09);
+  \draw[black!60, line width=0.6pt, rounded corners=1pt] (0,-0.09) rectangle (3.1,0.09);
+  \fill[ieeeblue!35] (0.15*3.1,-0.09) rectangle (0.48*3.1,0.09);
+  \draw[safe, line width=1pt] (0.15*3.1,-0.22) -- (0.15*3.1,0.22) node[above, font=\tiny] {$\rho$};
+  \fill[ieeeblue] (0.48*3.1,0) circle (0.13);
+  \node[font=\tiny, below] at (0,-0.1) {0};
+  \node[font=\tiny, below] at (3.1,-0.1) {1};
+  \node[font=\tiny, text=safe, anchor=west] at (0.17*3.1,-0.3) {$\leftarrow$ fallback zone};
+  \node[font=\tiny, text=ieeeblue] at (0.48*3.1,0.32) {$\lambda$};
+\end{scope}
+\node[align=center, fill=ieeeblue!6, rounded corners=3pt, inner sep=3pt, font=\tiny] at (11.4,0.75)
+  {$\lambda\ge\rho$: $\hat v=\lambda v_T+(1-\lambda)v_S$\\[2pt]
+   {\color{safe}$\lambda<\rho$: $\hat v=v_S$ (KNN-ST)}};
+\node[font=\tiny\itshape, text=black!60, align=center] at (11.4,5.35) {no training;\ $\tau$, $\delta$ from the data};
+
+% ================================================================ 5. results
+\panel{13.8}{0}{18.6}{6.2}{5}{Results: 640 runs}{ieeeteal}
+\begin{scope}[shift={(14.35,2.35)}]
+  \draw[black!50] (0,0) -- (3.9,0);
+  \foreach \v in {0.1,0.2} {
+    \draw[black!15] (0,\v*10) -- (3.9,\v*10);
+    \node[font=\tiny, left, text=black!60] at (0,\v*10) {\v};}
+  \foreach \i/\name/\k/\c/\s in {0/PM2.5/0.1551/0.2239/0.1492, 1/PM10/0.1283/0.1753/0.1211, 2/NO$_2$/0.1437/0.1738/0.1316} {
+    \fill[knn]  (\i*1.3+0.15,0) rectangle ++(0.3,\k*10);
+    \fill[cs, pattern color=cs] (\i*1.3+0.47,0) rectangle ++(0.3,\c*10);
+    \fill[safe] (\i*1.3+0.79,0) rectangle ++(0.3,\s*10);
+    \node[font=\tiny, below] at (\i*1.3+0.62,0) {\name};}
+  \node[font=\tiny, text=black!70, rotate=90] at (-0.45,1.1) {error (NE)};
+  \node[font=\tiny, text=black!70] at (1.95,2.95) {one year, 40\% of readings missing};
+  \foreach \c/\t/\x in {knn/KNN-ST/0.35, cs/CS/1.55, safe/SAFE/2.5}
+    {\fill[\c] (\x,2.62) rectangle ++(0.18,0.13); \node[anchor=west, font=\tiny] at (\x+0.2,2.685) {\t};}
+\end{scope}
+% badges
+\tikzset{badge/.style={rounded corners=4pt, fill=#1!10, draw=#1, line width=0.6pt,
+  minimum width=2.2cm, text width=2.1cm, minimum height=0.82cm, align=center, inner sep=1pt, font=\tiny}}
+\node[badge=safe] at (15.05,1.4)
+  {{\bfseries\small 640/640}\\ runs better than KNN-ST};
+\node[badge=safe] at (17.35,1.4)
+  {{\bfseries\small up to $-$\RESmaxred\%}\\ error; mean $-$\RESmeanred\%};
+\node[badge=cs] at (15.05,0.47)
+  {{\bfseries\small 585/640}\\ runs better than CS};
+\node[badge=ieeeblue] at (17.35,0.48)
+  {{\bfseries\small \REStimeratio$\times$}\\ run time of KNN-ST};
+
+% ================================================================ flow arrows between panels
+\draw[ieeeteal, line width=1.6pt, ->] (3.75,4.4) -- (4.15,4.7);
+\draw[ieeeteal, line width=1.6pt, ->] (3.75,2.2) -- (4.15,1.6);
+\draw[ieeeblue, line width=1.6pt, ->] (11.97,3.55) -- (13.75,3.55);
+\end{tikzpicture}
+\end{document}

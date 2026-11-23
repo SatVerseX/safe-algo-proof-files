@@ -1,0 +1,65 @@
+Temperature: 5030 readings, 289 taxis
+Temp loss 0.4: KNN-ST 0.1511+-0.0024 | SAFE 0.1496+-0.0026 | CS 0.1947 | SAFE better 10/10 | tau 1h | fallback 64.5%
+Temp loss 0.6: KNN-ST 0.1566+-0.0024 | SAFE 0.1555+-0.0022 | CS 0.2463 | SAFE better 10/10 | tau 1h | fallback 78.9%
+Temp loss 0.8: KNN-ST 0.1692+-0.0020 | SAFE 0.1686+-0.0019 | CS 0.4033 | SAFE better 10/10 | tau 1h | fallback 92.3%
+Temp loss 0.9: KNN-ST 0.1844+-0.0028 | SAFE 0.1840+-0.0028 | CS 0.6766 | SAFE better 10/10 | tau 1h | fallback 97.6%
+CS PM2.5 2w loss 0.4: NE 0.1755+-0.0021  t 0.20s
+CS PM2.5 2w loss 0.6: NE 0.1845+-0.0033  t 0.20s
+CS PM2.5 2w loss 0.8: NE 0.2352+-0.0074  t 0.20s
+CS PM2.5 2w loss 0.9: NE 0.3739+-0.0210  t 0.20s
+CS PM2.5 1m loss 0.4: NE 0.1826+-0.0048  t 0.44s
+CS PM2.5 1m loss 0.6: NE 0.1892+-0.0058  t 0.44s
+CS PM2.5 1m loss 0.8: NE 0.2188+-0.0056  t 0.45s
+CS PM2.5 1m loss 0.9: NE 0.3323+-0.0143  t 0.45s
+CS PM2.5 3m loss 0.4: NE 0.1955+-0.0032  t 1.26s
+CS PM2.5 3m loss 0.6: NE 0.2024+-0.0048  t 1.26s
+CS PM2.5 3m loss 0.8: NE 0.2308+-0.0059  t 1.26s
+CS PM2.5 3m loss 0.9: NE 0.3360+-0.0094  t 1.28s
+CS PM2.5 8m loss 0.4: NE 0.2150+-0.0087  t 3.52s
+CS PM2.5 8m loss 0.6: NE 0.2311+-0.0056  t 3.55s
+CS PM2.5 8m loss 0.8: NE 0.2590+-0.0111  t 3.55s
+CS PM2.5 8m loss 0.9: NE 0.3448+-0.0135  t 3.55s
+CS PM2.5 1y loss 0.4: NE 0.2239+-0.0064  t 5.30s
+CS PM2.5 1y loss 0.6: NE 0.2404+-0.0054  t 5.31s
+CS PM2.5 1y loss 0.8: NE 0.2740+-0.0054  t 5.33s
+CS PM2.5 1y loss 0.9: NE 0.3601+-0.0051  t 5.33s
+CS PM10  2w loss 0.4: NE 0.1387+-0.0032  t 0.20s
+CS PM10  2w loss 0.6: NE 0.1504+-0.0034  t 0.21s
+CS PM10  2w loss 0.8: NE 0.1999+-0.0058  t 0.21s
+CS PM10  2w loss 0.9: NE 0.3532+-0.0160  t 0.21s
+CS PM10  1m loss 0.4: NE 0.1476+-0.0040  t 0.45s
+CS PM10  1m loss 0.6: NE 0.1558+-0.0027  t 0.45s
+CS PM10  1m loss 0.8: NE 0.1922+-0.0069  t 0.45s
+CS PM10  1m loss 0.9: NE 0.3113+-0.0099  t 0.44s
+CS PM10  3m loss 0.4: NE 0.1447+-0.0015  t 1.29s
+CS PM10  3m loss 0.6: NE 0.1518+-0.0026  t 1.30s
+CS PM10  3m loss 0.8: NE 0.1829+-0.0040  t 1.28s
+CS PM10  3m loss 0.9: NE 0.2846+-0.0055  t 1.28s
+CS PM10  8m loss 0.4: NE 0.1581+-0.0029  t 3.56s
+CS PM10  8m loss 0.6: NE 0.1678+-0.0021  t 3.55s
+CS PM10  8m loss 0.8: NE 0.2000+-0.0051  t 3.56s
+CS PM10  8m loss 0.9: NE 0.2967+-0.0079  t 3.57s
+CS PM10  1y loss 0.4: NE 0.1753+-0.0027  t 5.31s
+CS PM10  1y loss 0.6: NE 0.1892+-0.0020  t 5.18s
+CS PM10  1y loss 0.8: NE 0.2200+-0.0043  t 5.17s
+CS PM10  1y loss 0.9: NE 0.3122+-0.0049  t 5.17s
+CS NO2   2w loss 0.4: NE 0.1279+-0.0019  t 0.20s
+CS NO2   2w loss 0.6: NE 0.1442+-0.0014  t 0.20s
+CS NO2   2w loss 0.8: NE 0.1996+-0.0048  t 0.20s
+CS NO2   2w loss 0.9: NE 0.3430+-0.0189  t 0.20s
+CS NO2   1m loss 0.4: NE 0.1223+-0.0009  t 0.43s
+CS NO2   1m loss 0.6: NE 0.1364+-0.0009  t 0.44s
+CS NO2   1m loss 0.8: NE 0.1775+-0.0028  t 0.43s
+CS NO2   1m loss 0.9: NE 0.3106+-0.0115  t 0.44s
+CS NO2   3m loss 0.4: NE 0.1359+-0.0010  t 1.24s
+CS NO2   3m loss 0.6: NE 0.1463+-0.0007  t 1.25s
+CS NO2   3m loss 0.8: NE 0.1823+-0.0026  t 1.24s
+CS NO2   3m loss 0.9: NE 0.2890+-0.0055  t 1.25s
+CS NO2   8m loss 0.4: NE 0.1609+-0.0007  t 3.44s
+CS NO2   8m loss 0.6: NE 0.1744+-0.0009  t 3.44s
+CS NO2   8m loss 0.8: NE 0.2133+-0.0025  t 3.45s
+CS NO2   8m loss 0.9: NE 0.3161+-0.0031  t 3.42s
+CS NO2   1y loss 0.4: NE 0.1738+-0.0006  t 5.14s
+CS NO2   1y loss 0.6: NE 0.1878+-0.0011  t 5.15s
+CS NO2   1y loss 0.8: NE 0.2263+-0.0019  t 5.14s
+CS NO2   1y loss 0.9: NE 0.3253+-0.0024  t 5.15s

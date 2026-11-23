@@ -1,0 +1,18 @@
+# Excluded by choice
+/Adaptive_KnnST/
+/Adobe Scan*.pdf
+/SAFE_Paper_Pal_Alam.pdf
+
+# Python
+__pycache__/
+*.pyc
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.blg
+*.bbl
+*.synctex.gz
+*.fls
+*.fdb_latexmk

@@ -1,0 +1,102 @@
+
+=== PM2.5 | span 2w | 8382 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1452+-0.0019 | SAFE 0.1363+-0.0018 | red  6.16% | tau 14h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1725+-0.0030 | SAFE 0.1623+-0.0030 | red  5.91% | tau 14h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2302+-0.0070 | SAFE 0.2190+-0.0064 | red  4.85% | tau 12h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.3109+-0.0066 | SAFE 0.3041+-0.0066 | red  2.18% | tau 7h | delta 0.47 | SAFE better in 10/10
+
+=== PM2.5 | span 1m | 18564 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1451+-0.0024 | SAFE 0.1371+-0.0026 | red  5.47% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1670+-0.0015 | SAFE 0.1584+-0.0017 | red  5.12% | tau 14h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2141+-0.0039 | SAFE 0.2051+-0.0045 | red  4.19% | tau 14h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2793+-0.0039 | SAFE 0.2730+-0.0043 | red  2.25% | tau 11h | delta 0.47 | SAFE better in 10/10
+
+=== PM2.5 | span 3m | 53895 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1450+-0.0012 | SAFE 0.1381+-0.0011 | red  4.73% | tau 12h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1669+-0.0010 | SAFE 0.1597+-0.0011 | red  4.31% | tau 12h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2103+-0.0021 | SAFE 0.2036+-0.0022 | red  3.20% | tau 11h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2655+-0.0036 | SAFE 0.2606+-0.0045 | red  1.83% | tau 10h | delta 0.47 | SAFE better in 10/10
+
+=== PM2.5 | span 8m | 145531 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1542+-0.0010 | SAFE 0.1487+-0.0010 | red  3.56% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1741+-0.0009 | SAFE 0.1679+-0.0009 | red  3.60% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2156+-0.0015 | SAFE 0.2093+-0.0016 | red  2.91% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2661+-0.0025 | SAFE 0.2610+-0.0028 | red  1.90% | tau 14h | delta 0.47 | SAFE better in 10/10
+
+=== PM2.5 | span 1y | 218604 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1551+-0.0005 | SAFE 0.1492+-0.0005 | red  3.75% | tau 16h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1751+-0.0006 | SAFE 0.1685+-0.0006 | red  3.78% | tau 17h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2182+-0.0009 | SAFE 0.2115+-0.0010 | red  3.07% | tau 16h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2717+-0.0018 | SAFE 0.2659+-0.0019 | red  2.12% | tau 15h | delta 0.47 | SAFE better in 10/10
+
+=== PM10 | span 2w | 8386 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1227+-0.0025 | SAFE 0.1138+-0.0024 | red  7.27% | tau 13h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1472+-0.0036 | SAFE 0.1372+-0.0031 | red  6.83% | tau 12h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2020+-0.0048 | SAFE 0.1913+-0.0047 | red  5.30% | tau 12h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2771+-0.0086 | SAFE 0.2709+-0.0096 | red  2.25% | tau 7h | delta 0.47 | SAFE better in 10/10
+
+=== PM10 | span 1m | 18568 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1252+-0.0014 | SAFE 0.1163+-0.0012 | red  7.07% | tau 9h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1503+-0.0022 | SAFE 0.1407+-0.0024 | red  6.40% | tau 8h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2035+-0.0047 | SAFE 0.1942+-0.0047 | red  4.55% | tau 8h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2684+-0.0047 | SAFE 0.2629+-0.0043 | red  2.03% | tau 7h | delta 0.47 | SAFE better in 10/10
+
+=== PM10 | span 3m | 53905 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1219+-0.0008 | SAFE 0.1145+-0.0007 | red  6.01% | tau 9h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1430+-0.0009 | SAFE 0.1355+-0.0011 | red  5.28% | tau 9h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.1870+-0.0015 | SAFE 0.1805+-0.0016 | red  3.47% | tau 8h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2381+-0.0019 | SAFE 0.2338+-0.0023 | red  1.79% | tau 8h | delta 0.47 | SAFE better in 10/10
+
+=== PM10 | span 8m | 145557 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1275+-0.0007 | SAFE 0.1205+-0.0006 | red  5.47% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1482+-0.0012 | SAFE 0.1405+-0.0011 | red  5.19% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.1908+-0.0010 | SAFE 0.1835+-0.0012 | red  3.81% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2405+-0.0022 | SAFE 0.2354+-0.0024 | red  2.10% | tau 12h | delta 0.47 | SAFE better in 10/10
+
+=== PM10 | span 1y | 218571 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1283+-0.0006 | SAFE 0.1211+-0.0006 | red  5.64% | tau 16h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1495+-0.0006 | SAFE 0.1418+-0.0006 | red  5.20% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.1931+-0.0006 | SAFE 0.1857+-0.0007 | red  3.86% | tau 15h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2425+-0.0013 | SAFE 0.2369+-0.0012 | red  2.29% | tau 14h | delta 0.47 | SAFE better in 10/10
+
+=== NO2 | span 2w | 8387 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1212+-0.0022 | SAFE 0.1094+-0.0022 | red  9.72% | tau 14h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1510+-0.0023 | SAFE 0.1389+-0.0021 | red  8.02% | tau 14h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.1955+-0.0046 | SAFE 0.1886+-0.0043 | red  3.50% | tau 8h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2386+-0.0056 | SAFE 0.2360+-0.0058 | red  1.10% | tau 6h | delta 0.47 | SAFE better in 10/10
+
+=== NO2 | span 1m | 18572 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1188+-0.0020 | SAFE 0.1075+-0.0019 | red  9.54% | tau 13h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1473+-0.0022 | SAFE 0.1357+-0.0020 | red  7.87% | tau 13h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.1922+-0.0024 | SAFE 0.1845+-0.0022 | red  4.04% | tau 12h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2447+-0.0028 | SAFE 0.2405+-0.0033 | red  1.72% | tau 9h | delta 0.47 | SAFE better in 10/10
+
+=== NO2 | span 3m | 53930 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1304+-0.0010 | SAFE 0.1191+-0.0009 | red  8.68% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1630+-0.0012 | SAFE 0.1513+-0.0012 | red  7.20% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2143+-0.0014 | SAFE 0.2062+-0.0013 | red  3.76% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2669+-0.0018 | SAFE 0.2631+-0.0019 | red  1.42% | tau 6h | delta 0.47 | SAFE better in 10/10
+
+=== NO2 | span 8m | 145607 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1468+-0.0007 | SAFE 0.1350+-0.0006 | red  8.08% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1795+-0.0006 | SAFE 0.1678+-0.0007 | red  6.50% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2302+-0.0012 | SAFE 0.2229+-0.0013 | red  3.20% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2772+-0.0016 | SAFE 0.2742+-0.0016 | red  1.07% | tau 7h | delta 0.47 | SAFE better in 10/10
+
+=== NO2 | span 1y | 218685 readings | 25 stations ===
+  loss 0.4: KNN-ST 0.1437+-0.0005 | SAFE 0.1316+-0.0004 | red  8.45% | tau 8h | delta 0.47 | SAFE better in 10/10
+  loss 0.6: KNN-ST 0.1765+-0.0005 | SAFE 0.1646+-0.0005 | red  6.78% | tau 8h | delta 0.47 | SAFE better in 10/10
+  loss 0.8: KNN-ST 0.2271+-0.0006 | SAFE 0.2197+-0.0008 | red  3.30% | tau 7h | delta 0.47 | SAFE better in 10/10
+  loss 0.9: KNN-ST 0.2753+-0.0007 | SAFE 0.2721+-0.0008 | red  1.18% | tau 7h | delta 0.47 | SAFE better in 10/10
+
+================ OVERALL ================
+rho=0.00: runs=600  SAFE better in 600  mean NE 0.1843 (KNN-ST 0.1922)  reduction mean 4.57% min 0.72% max 10.52%  fallback 0.0%
+rho=0.05: runs=600  SAFE better in 600  mean NE 0.1843 (KNN-ST 0.1922)  reduction mean 4.57% min 0.72% max 10.52%  fallback 1.0%
+rho=0.10: runs=600  SAFE better in 600  mean NE 0.1843 (KNN-ST 0.1922)  reduction mean 4.56% min 0.65% max 10.52%  fallback 1.5%
+rho=0.15: runs=600  SAFE better in 600  mean NE 0.1844 (KNN-ST 0.1922)  reduction mean 4.53% min 0.48% max 10.52%  fallback 3.8%
+rho=0.20: runs=600  SAFE better in 600  mean NE 0.1846 (KNN-ST 0.1922)  reduction mean 4.46% min 0.42% max 10.52%  fallback 7.9%
+rho=0.30: runs=600  SAFE better in 600  mean NE 0.1855 (KNN-ST 0.1922)  reduction mean 4.08% min 0.10% max 10.52%  fallback 22.7%
+rho=0.50: runs=600  SAFE better in 0  mean NE 0.1922 (KNN-ST 0.1922)  reduction mean 0.00% min 0.00% max 0.00%  fallback 100.0%
+
+Saved: D:\safe-algo-proof-files\SAFE_code\results\runs.csv
+       D:\safe-algo-proof-files\SAFE_code\results\summary.csv

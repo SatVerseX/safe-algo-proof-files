@@ -1,0 +1,86 @@
+\subsection{Experimental Setup}\label{sec:setup}
+\emph{System configuration.} All methods were implemented in Python~3.10 with NumPy~2.2 and pandas~2.3 and run on a laptop with an AMD Ryzen~5 5600H processor (6 cores, 3.3~GHz), 14~GB of memory and Windows~11. Every method runs in a single process, and no method uses a GPU.
+
+\emph{Datasets.} The two real datasets of~\cite{marchang2021} are used. The Air-pollution dataset~\cite{seoul2020} contains hourly measurements of PM2.5, PM10 and NO$_2$ from 25 monitoring stations in Seoul in 2017. Five data spans (lengths of the period taken, all starting on 1 January 2017) are used: two weeks, one month, three months, eight months and one year, with about 8\,400, 18\,600, 53\,900, 145\,600 and 218\,600 readings, respectively. Readings with negative values, PM values above 1000~$\mu$g/m$^3$ or NO$_2$ values above 1~ppm are treated as unavailable. The Temperature dataset~\cite{crawdad2015} contains 5\,030 outdoor temperature readings taken by sensors on 289 taxis in Rome over four days in February 2014; each taxi is a station whose location changes. It is a fixed set of readings, so it gives one data span. Latitude, longitude and time are scaled to $[0, 1]$ over each data span.
+
+\emph{Missing data and runs.} Missing data are generated with the random loss model of~\cite{marchang2021}: each reading is deleted independently with the same loss probability, which is set to 0.4, 0.6, 0.8 and 0.9. A \emph{configuration} is one combination of variable, data span and loss probability: $3 \times 5 \times 4 = 60$ for the Seoul data and $4$ for the Temperature data, 64 in total. Every configuration is run with the same ten random seeds, and seed $s$ deletes the same readings for all methods, so the comparison is paired. This gives exactly 640 runs for every method (600 Seoul and 40 Temperature runs), and every value reported below is the mean (with standard deviation) over the ten seeds; execution times are medians over the ten seeds.
+
+\emph{Methods.} Three methods are compared: KNN-ST with inverse-distance weighting ($\alpha = 0.5$, $k = 4$), whose $k$ nearest neighbors are found exactly; SAFE with the parameters of Table~\ref{tab:params}, where $\tau$ is computed from the known readings of each run by Algorithm~\ref{alg:scales} with $H = 168$ hours and $\rho = 0.15$; and compressive sensing (CS) based on alternating least squares as in~\cite{zhu2013}, on a matrix of hourly time slots by stations, with rank 5, regularization weight 1 and 100 optimization iterations per run. The values are divided by the mean known value before the fit and multiplied back afterwards; without this scaling, the regularization drives the small NO$_2$ values (about 0.03~ppm) to zero, and CS returned NE~$= 1.0$ in 9 of the 20 NO$_2$ configurations. The deleted readings are compared with their true values by the normalized error (NE) of~\cite{marchang2021},
+\begin{equation}
+\mathrm{NE} = \frac{\sum_i |v_i - \hat v_i|}{\sum_i |v_i|} \label{eq:ne}
+\end{equation}
+where the sums run over the deleted readings, $v_i$ is the true value and $\hat v_i$ is the estimate. A lower NE means a more accurate estimate.
+
+\subsection{Comparison of KNN-ST, Compressive Sensing and SAFE}
+Table~\ref{tab:oneyear} gives the NE of the three methods on one year of Seoul data and on the Temperature data, with the best value of each row in bold; Fig.~\ref{fig:loss} plots the same results against the loss probability. SAFE has the lowest NE in every row. Over all 640 runs, SAFE has a lower NE than KNN-ST in every run, and since both methods see the same deletions, SAFE is more accurate for every seed in every configuration. On the Seoul data, the reduction relative to KNN-ST lies between 0.5\% and 10.5\% per run (mean 4.5\%), and between 1.1\% and 9.7\% per configuration. The standard deviation of NE over the ten seeds is at most 0.010, and in 57 of the 60 Seoul configurations it is smaller than the mean difference between the two methods.
+
+For one year of data at loss probability 0.4, SAFE reduces the NE of NO$_2$ from 0.1437 to 0.1316 (8.4\%), that of PM10 from 0.1283 to 0.1211 (5.6\%) and that of PM2.5 from 0.1551 to 0.1492 (3.8\%). The reduction is largest for NO$_2$. NO$_2$ varies fastest ($\tau = 8$ hours, against 15--17 hours for PM), so KNN-ST, whose mixed distance treats a reading a few hours away like a nearby station, makes larger errors on it, and the same-station interpolation corrects a larger part of them.
+
+Fig.~\ref{fig:span} shows how the reduction depends on the data span. It is largest for short spans and low loss (up to 9.7\% for NO$_2$ over two weeks at loss probability 0.4) and decreases as the loss probability grows: at 0.9, most gaps are long, the temporal confidence is small, the fallback rule applies to 13\% of the missing readings (against 0.4--1.2\% at lower loss), and the reduction falls to 1.1--2.3\%. Eq.~(\ref{eq:bound}) limits the increase in error on single readings, and these results show that the total error is always lower.
+
+On the Temperature data, SAFE is better than KNN-ST in all 40 runs, but only by 0.2--1.0\%. Each taxi reports about 17 readings over four days at irregular times and moves between them, so the hourly autocorrelation of one taxi falls below 0.5 already at a lag of one hour ($\tau = 1$ hour). The gaps between a taxi's readings are long compared with $\tau$, $c_T$ is small, and the fallback rule applies to 65--98\% of the missing readings, so SAFE mostly returns the KNN-ST value. The temporal path helps where a station reports regularly, as the fixed Seoul stations do, and SAFE does not lose accuracy where it does not.
+
+Compressive sensing is the strongest competitor on the long Seoul records, but it is less accurate than SAFE in most cases. SAFE has a lower mean NE than CS in 59 of the 64 configurations and a lower NE in 585 of the 640 runs; KNN-ST is better than CS in 53 configurations. CS is better than SAFE in five Seoul configurations, all with one to eight months of data at loss probability 0.6 or 0.8 (four for NO$_2$ and one for PM10), by at most 0.024 in NE (NO$_2$, three months, loss 0.8: 0.1823 against 0.2062). There, the 25 hourly station records are long enough to fit the low-rank model, while many gaps of a station are too long for interpolation. With two weeks of data, or at loss probability 0.9, there are too few known readings to fit the model, and SAFE is better than CS in every configuration; for one year at loss probability 0.9, the NE of CS is 0.36, 0.31 and 0.33 for PM2.5, PM10 and NO$_2$, against 0.27, 0.24 and 0.27 for SAFE. On the Temperature data, where each taxi has only about 17 readings, the NE of CS rises quickly with the loss probability, from 0.19 to 0.68 (Fig.~\ref{fig:loss}(d)), whereas that of KNN-ST and SAFE rises gradually, from 0.15 to 0.18, in line with~\cite{marchang2021}.
+
+\begin{table*}[!t]
+\tabcaption{Normalized Error (Mean $\pm$ Standard Deviation Over Ten Seeds) on One Year of Seoul Data and on the Temperature Data}\label{tab:oneyear}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Variable & Loss & KNN-ST & CS & SAFE & Reduction over KNN-ST (\%) & Median $\tau$ (h)\\
+\midrule
+\input{tables/tab_one_year}
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_ne_vs_loss.pdf}
+\caption{Normalized error versus loss probability for KNN-ST, SAFE and compressive sensing (mean over ten seeds; error bars show one standard deviation). Air pollution: PM2.5, PM10 and NO$_2$, one year of data; and Temperature.}
+\label{fig:loss}
+\end{figure*}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_reduction_vs_span.pdf}
+\caption{Reduction in normalized error of SAFE relative to KNN-ST versus the data span, at loss probability 0.4 and 0.9 (mean over ten seeds).}
+\label{fig:span}
+\end{figure}
+
+\subsection{Sensitivity to the Fallback Threshold}
+Table~\ref{tab:rho} shows the effect of $\rho$ over all 600 Seoul runs: the mean NE of SAFE, the mean and minimum reduction relative to KNN-ST (mean NE 0.1922), the percentage of missing readings to which the fallback rule applies, and the number of runs in which SAFE is better than KNN-ST. Fig.~\ref{fig:rho}(a) shows the same effect for two weeks of data at loss probability 0.9, where the fallback rule applies most often (21--26\% of the missing readings). Between $\rho = 0.05$ and $0.20$, the mean reduction changes only from 4.57\% to 4.46\%, and SAFE remains better than KNN-ST in all 600 runs; the results are therefore insensitive to the choice of $\rho$ in this range. At $\rho = 0.30$, the fallback rule applies to 23\% of the missing readings and the mean reduction decreases to 4.08\%. At $\rho = 0.5$, it applies to every missing reading, because $\lambda \ge 0.5$ would require $c_T \ge c_S$, and the nearest readings in this data are mostly same-station readings close in time, so $c_S$ is close to 1 while $c_T < 1$; SAFE then equals KNN-ST. The fallback rule did not improve accuracy on this dataset: with $\rho = 0$, the mean NE equalled that at $\rho = 0.05$ and was slightly lower than with larger values. The rule is a safeguard against unreliable temporal estimates; here the confidence weighting already gives the temporal estimate a small weight when the gap is long.
+
+\begin{table}[!htbp]
+\tabcaption{Effect of the Fallback Threshold Over the 600 Seoul Runs}\label{tab:rho}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Mean & \multicolumn{2}{c}{Reduction (\%)} & Fallback & Runs SAFE\\
+\cmidrule(lr){3-4}
+$\rho$ & NE & mean & min & applies (\%) & better\\
+\midrule
+\input{tables/tab_rho}
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_rho.pdf}
+\caption{Effect of the fallback threshold $\rho$ (ten seeds, air pollution). (a) NE versus $\rho$ for two weeks of data at loss probability 0.9; dotted lines show KNN-ST. (b) Mean reduction relative to KNN-ST and share of missing readings to which the fallback rule applies, over all 600 Seoul runs.}
+\label{fig:rho}
+\end{figure}
+
+\subsection{Computational Cost and Execution Time}
+Let $N$ be the number of known readings and $n$ the number of stations. Sorting each station's readings takes $O(N \log N)$ once. Per missing reading, the temporal estimate needs two $O(\log N)$ binary searches and constant work for $v_T$ and $c_T$; the spatial estimate needs the neighbor search of KNN-ST plus $O(k)$ work for $c_S$; and the combination is constant. Compared with KNN-ST, SAFE thus adds only $O(\log N + k)$ work per missing reading. Computing $\delta$ takes $O(n^2)$, and $\tau$ one pass over the data per lag tested. No training or iterative optimization is needed, which suits the online, low-cost setting of MCS.
+
+Fig.~\ref{fig:time} shows the measured execution time for PM2.5 at loss probability 0.9 across the data spans. The time of all methods grows roughly linearly with the amount of data. SAFE took \REStimeratio{} times as long as KNN-ST (median over the 64 configurations, range \REStimerange{}; for one year, \RESsafetime{}~s against \RESknntime{}~s), the extra time being the temporal path, the two confidences and the computation of $\tau$ and $\delta$. CS, which needs 100 iterations over the whole matrix, took \REScstime{}~s for one year, about \REScsratio{} times as long as SAFE.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\columnwidth]{figures/fig_time.pdf}
+\caption{Execution time versus amount of data (time span) for PM2.5 at loss probability 0.9 (median of ten seeds).}
+\label{fig:time}
+\end{figure}

@@ -1,0 +1,341 @@
+\documentclass[journal,twoside]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{safestyle}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algrenewcommand\alglinenumber[1]{\footnotesize #1:}
+\newcommand{\Eq}[1]{Eq.~(\ref{#1})}
+\input{numbers}
+
+\begin{document}
+
+\safetitle{SAFE: Station-Aware Fusion of Temporal and Spatial Estimates for Missing Data Inference in Sparse Mobile Crowdsensing}
+
+\safeauthor{Satish~Pal and Raza~Alam%
+\thanks{Satish Pal and Raza Alam are with the Department of Computer Science and Engineering, Assam University, Silchar, Assam, India (e-mail: satishpal@zohomail.in).}}
+
+\renewcommand{\safeshorttitle}{Pal and Alam: SAFE: Station-Aware Fusion of Temporal and Spatial Estimates}
+\renewcommand{\safeabsfigure}{graphical_abstract_inpaper.pdf}
+
+\safeabstract{%
+In sparse mobile crowdsensing, only a small share of space-time cells are sensed and the rest must be inferred, so the quality of missing data inference decides how useful the data are. KNN-ST, a spatio-temporal variant of the k-nearest-neighbor method, estimates a missing reading from its nearest readings under one mixed space-time distance. This distance cannot tell apart a reading from the same station taken a few hours earlier and a reading from a distant station taken at the same time, although for environmental data the same-station reading is usually the better guide. We propose SAFE (Station-Aware Fusion of Temporal and Spatial Estimates), which uses the station that took each reading. A temporal path interpolates between the same station's readings before and after the missing time, and a spatial path computes the KNN-ST estimate. The two estimates are mixed using confidence scores that fall as the time gap grows and as neighbors get farther away, and a fallback rule returns the KNN-ST value when the temporal evidence is weak. SAFE needs no training, and its time and space scales are computed from the data. On the Seoul air-pollution and Rome temperature datasets, evaluated over 64 configurations with ten random deletions each (640 runs per method), SAFE has a lower normalized error than KNN-ST in \RESallbetter{} runs, with reductions of up to \RESmaxred\% (mean \RESmeanred\%), and a lower error than compressive sensing in \RESallcs{} runs (59 of 64 configurations), at only \REStimeratio{} times the run time of KNN-ST.}{%
+Environmental monitoring, k-nearest neighbors, missing data inference, mobile crowdsensing, spatial interpolation, spatio-temporal correlation, station-aware fusion.}
+
+\maketitle
+\thispagestyle{safefirst}
+\pagestyle{safe}
+
+% ======================================================================
+\section{Introduction}
+\IEEEPARstart{E}{nvironmental} monitoring has long relied on wireless sensor networks, in which fixed sensors are deployed over the area of interest~\cite{akyildiz2002}. Such networks are reliable but costly to install and maintain. Mobile crowdsensing (MCS) is a cheaper alternative: people carrying sensor-equipped mobile devices share environmental readings over the network~\cite{burke2006,ganti2011}. The resulting data are incomplete, because readings arrive only where and when contributors are present, and devices may fail to report, for example when the battery is drained or the network connection is lost. Sparse MCS turns this incompleteness into a design choice: only a small number of space-time cells are sensed on purpose, and the remaining readings are inferred from the correlation between readings that are close in space and time~\cite{wang2016}.
+
+This paper addresses missing data inference in such settings: given the known readings, each with a location, a time, a measured value and the station (sensor) that took it, infer the value of every missing reading. The quality of this inference decides how much sensing cost can be saved and how useful the inferred data are. A good method should stay accurate when few or most readings are missing and for short and long data records, and run online at low cost without training.
+
+Existing methods fall into three groups. The first recovers the whole data table at once by assuming a simple structure: compressive sensing~\cite{candes2006,donoho2006,zhu2013,kong2014} assumes sparsity in some transform domain, and matrix and tensor completion~\cite{song2020,liu2020} assume low rank, that is, a few underlying patterns. These methods rely on iterative optimization whose cost grows with the data, and when very few readings are known there is too little information to find the structure. The second group learns a model from past data, for example regression~\cite{marchang2022}, graph neural networks and graph attention~\cite{deuri2025,yang2024}, diffusion models~\cite{liu2023pristi}, and recent multi-task and trust-aware inference models~\cite{zheng2026,liu2026trust}. These can be accurate but need training data and computing resources, and less data remains to learn from as the share of missing readings grows, which is the case that matters most in sparse MCS. The third group, deterministic methods, infers a missing value by a fixed rule, with no training and no iteration, and therefore suits online use.
+
+KNN-ST~\cite{marchang2021} is a deterministic method designed for sparse MCS. It divides the latitude--longitude--time volume into fixed-size cells (voxelization), finds the $k$ nearest known readings under one mixed distance that combines a space distance and a time distance with a weight $\alpha$, and infers the missing value by inverse-distance weighting; $\alpha = 1$ or $0$ gives the spatial-only variant KNN-S or the temporal-only variant KNN-T. None of these variants can single out the same station: KNN-T uses readings close in time from any station, and the mixed distance can give a same-station reading from a few hours earlier and a same-time reading from a distant station the same value. For environmental data they are not equally useful. At a fixed station, pollutant levels change slowly: in the Seoul data, hourly PM2.5 readings of one station stay correlated above 0.5 for about 16 hours, so a same-station reading on either side of the missing time is usually the better guide.
+
+To use this, we propose SAFE (Station-Aware Fusion of Temporal and Spatial Estimates), which uses the identity of the station that took each reading to keep two kinds of evidence apart. The temporal path interpolates between the same station's known readings just before and just after the missing time; the spatial path is the KNN-ST estimate itself. Each path receives a confidence score between 0 and 1 that falls as the time gap grows or as the neighbors get farther away, and the two estimates are mixed in proportion to these scores. When the temporal share falls below a threshold, a fallback rule returns the KNN-ST value. Our contributions are:
+\begin{enumerate}
+\item \emph{Station-aware two-path estimation.} SAFE separates a same-station temporal estimate from the KNN-ST spatial estimate, which the single mixed distance of KNN-ST and its variants cannot do.
+\item \emph{Gap-aware confidence and fallback.} The temporal confidence falls with the time gap, and a fallback rule returns the KNN-ST value when the temporal estimate is weak. We bound how much worse the mixed estimate can be than KNN-ST on a single reading.
+\item \emph{Parameters from the data.} The time scale and the space scale are computed from the data; apart from the two parameters inherited from KNN-ST, only the fallback threshold is fixed by hand.
+\item \emph{Evaluation on two real datasets} (Section~\ref{sec:eval}). Under one protocol of 64 configurations with ten random deletions each, SAFE has a lower error than KNN-ST in \RESallbetter{} runs and than compressive sensing in \RESallcs{} runs, and its accuracy changes little for fallback thresholds between 0.05 and 0.20.
+\end{enumerate}
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:method} presents SAFE, Section~\ref{sec:eval} evaluates it, and Section~\ref{sec:concl} concludes and outlines future directions.
+
+% ======================================================================
+\section{Related Work}\label{sec:related}
+
+\subsection{Global-Model and Learning-Based Methods}
+Compressive sensing recovers a full signal from a small number of measurements~\cite{candes2006,donoho2006}; in MCS, it has been used to estimate urban traffic from probe vehicles~\cite{zhu2013}. The readings form a table of locations against time slots, and the empty cells are inferred by fitting a low-rank model to the known cells by alternating least squares. As the baseline of KNN-ST~\cite{marchang2021}, it gave poor results at high loss rates: most cells are empty, so there is too little data to fit the model, and its error grew with the loss probability while that of KNN-ST stayed almost flat. Among learned methods for sparse MCS, tree-based regression performed well while simpler regressors did not~\cite{marchang2022}; graph neural networks~\cite{deuri2025}, graph attention networks~\cite{yang2024}, graph- and attention-based or generative matrix completion~\cite{guo2024,wang2024}, and diffusion models~\cite{liu2023pristi} have also been proposed. Recent work handles readings that are not aligned in space and time~\cite{du2026}, infers several sensing tasks at once without historical data~\cite{zheng2026}, and weights contributions by the trustworthiness of the workers~\cite{liu2026trust}. All these methods need training data and computing resources, and the small share of known readings in sparse MCS may leave little to learn from.
+
+\subsection{Deterministic Methods}
+Some simple methods use only the readings of one station, where a gap is a stretch of consecutive missing readings between two known ones. Last observation carried forward (LOCF) and next observation carried backward (NOCB) copy the previous or the next known value, and both cause bias when several readings in a row are missing~\cite{alwateer2024}. Linear interpolation joins the known readings before and after the gap by a straight line; in a benchmark of twelve imputation methods on real glucose and heart rate recordings, it had the lowest error~\cite{toye2025}. These are health and not MCS data, but the result shows that simple interpolation is hard to beat, which is why SAFE uses it for its temporal path. These methods do not use readings from nearby stations.
+
+The $k$-nearest neighbors (KNN) rule~\cite{cover1967} averages the $k$ closest known readings and performs poorly when most values are missing~\cite{marchang2021}. KNN-ST~\cite{marchang2021} adapts it to sparse MCS as described in Section~\ref{sec:knnst}. On the Temperature data of~\cite{marchang2021}, KNN-T had a much lower error than KNN-S, and KNN-ST was slightly better than KNN-T; a rule that sets $\alpha$ from the errors of KNN-S and KNN-T gave $\alpha = 0.34$ there. All variants rank readings by a single distance, so none can single out the same station. The method wkNNr~\cite{belachsen2022}, designed for air-quality stations, weights the differences between stations by how strongly their records are correlated with the imputed station and adds the readings one or two time steps before and after as extra inputs; it worked best on gaps of up to three hours. The station correlation is thus a weight inside one distance, not a separate source of evidence. SAFE follows this line of deterministic methods.
+
+\subsection{KNN-ST}\label{sec:knnst}
+KNN-ST~\cite{marchang2021} voxelizes the data and scales the three coordinates to a common range so that space and time distances can be added. For two readings, $d_S$ is the Euclidean distance between their scaled locations, and $d_T$ is the absolute difference between their scaled times. KNN-ST combines the two into the mixed distance
+\begin{equation}
+d_{ST} = \alpha\, d_S + (1-\alpha)\, d_T, \qquad 0 \le \alpha \le 1 \label{eq:dst}
+\end{equation}
+where $\alpha$ is the weight of the spatial distance ($\alpha=1$ gives KNN-S and $\alpha=0$ gives KNN-T). For a missing reading $x$, KNN-ST selects the $k$ known readings with the smallest $d_{ST}$ (the neighbors of $x$), with values $y_1,\dots,y_k$ and mixed distances $D_1,\dots,D_k$, and estimates $x$ by inverse-distance weighting (IDW), a weighted average in which the weight of neighbor $i$ is proportional to $1/D_i$:
+\begin{equation}
+\mathrm{IDW} = \sum_{i=1}^{k} \frac{1/D_i}{\sum_{j=1}^{k} 1/D_j}\, y_i \label{eq:idw}
+\end{equation}
+If $D_j = 0$, a known reading has exactly the same scaled location and time as $x$, and the estimate is set to $y_j$.
+
+\subsection{Research Gap}
+Table~\ref{tab:compare} compares the existing approaches closest to SAFE. Global-model and learned methods need iterative optimization or training data; linear interpolation uses only the station that took the missing reading and ignores its neighbors; and KNN-ST and its variants use the neighbors but rank all readings by one mixed distance, so a same-station reading has no special role. To our knowledge, no existing method keeps a station's readings before and after the missing time as a separate evidence path, scores this path by the time gap, and returns the KNN-ST value when that evidence is weak. SAFE is designed to fill this gap.
+
+\begin{table*}[!t]
+\tabcaption{Comparison of SAFE With the Closest Existing Approaches}\label{tab:compare}
+\centering
+\begin{tabular}{@{}p{52mm}p{40mm}p{26mm}p{48mm}@{}}
+\toprule
+Method & Needs training or iterative optimization & Designed for sparse MCS & Separates same-station evidence\\
+\midrule
+Compressive sensing~\cite{zhu2013} & Iterative optimization & Yes & No\\
+Learned models~\cite{marchang2022,deuri2025,yang2024,guo2024,wang2024,du2026,zheng2026,liu2026trust} & Training data & Yes & No\\
+Linear interpolation~\cite{toye2025} & No & No & Uses only that station\\
+KNN-S, KNN-T, KNN-ST~\cite{marchang2021} & No & Yes & No\\
+\textbf{SAFE} & No & Yes & Yes, as a separate path with confidence and fallback\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ======================================================================
+\section{Proposed Method}\label{sec:method}
+As in~\cite{marchang2021}, SAFE first voxelizes the data. It then estimates each missing value in three steps: the temporal path interpolates between the station's last known reading before and first known reading after the missing time; the spatial path computes the KNN-ST estimate; and the two are combined with weights proportional to confidence scores that reflect their reliability. If the temporal share is very small, the final estimate falls back to the spatial (KNN-ST) value; we call this the fallback rule.
+
+\subsection{Notation and Problem Statement}
+Each reading is a tuple $(lat, lon, t, v, s)$, where $lat$ and $lon$ are the latitude and longitude of the sensor, $t$ is the time in hours, $v$ is the measured value (for example, the PM2.5 concentration in $\mu$g/m$^3$), and $s$ is the identifier (ID) of the station that took the reading: a fixed monitoring site in the air-pollution dataset, or the sensor mounted on one taxi in the temperature dataset.
+
+A reading is known if its value $v$ is available (set $\mathcal{K}$), and missing if its location, time and station are known but its value was not sensed or was lost (set $\mathcal{M}$). The problem is to estimate $v$ for every $x \in \mathcal{M}$ from $\mathcal{K}$. Table~\ref{tab:symbols} lists the symbols and their meanings.
+
+\begin{table}[!t]
+\tabcaption{Symbols Used in the Proposed Method and Their Meanings}\label{tab:symbols}
+\centering
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$\mathcal{K}, \mathcal{M}$ & Sets of known and missing readings\\
+$x;\ t,\ s$ & A missing reading; its time and station\\
+$(t_b, v_b)$ & Last known reading of station $s$ strictly before $t$\\
+$(t_a, v_a)$ & First known reading of station $s$ strictly after $t$\\
+$g$ & Time gap $t_a - t_b$ (hours)\\
+$w$ & Relative position of $t$ in the gap, $(t - t_b)/g$\\
+$y_i, D_i$ & Value and mixed distance of the $i$-th neighbor of $x$\\
+$\bar D$ & Mean distance of the neighbors, $(D_1 + \dots + D_k)/k$\\
+$v$ & True value of the missing reading $x$\\
+$v_T, v_S$ & Temporal and spatial estimates of $v$\\
+$c_T, c_S$ & Confidence scores of $v_T$ and $v_S$\\
+$\lambda$ & Weight (share) of the temporal estimate, $c_T/(c_T + c_S)$\\
+$\hat v$ & Final estimate of $v$\\
+$\tau$ & Time scale (hours): lag at which the autocorrelation\\
+       & of a station's readings falls to 0.5\\
+$\delta$ & Space scale: median spatial distance between two stations\\
+$\rho$ & Fallback threshold: smallest $\lambda$ for which $v_T$ is used\\
+$k, \alpha$ & Number of neighbors; weight of $d_S$ in $d_{ST}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Overview of SAFE}
+Fig.~\ref{fig:flow} shows the overall flow of SAFE and Algorithm~\ref{alg:safe} gives its steps. Before any estimate is made, the time scale $\tau$ and the space scale $\delta$ are computed once from the known readings (Algorithm~\ref{alg:scales}, Section~\ref{sec:params}), and the known readings of each station are sorted by time, so that the readings bounding any gap are found by binary search. Then, for each missing reading $x$:
+\begin{itemize}
+\item lines~\ref{l:t0}--\ref{l:t1} compute the temporal estimate $v_T$ and its confidence $c_T$ (Sections~\ref{sec:temporal} and~\ref{sec:reliab});
+\item lines~\ref{l:s0}--\ref{l:s1} compute the spatial estimate $v_S$ and its confidence $c_S$ (Sections~\ref{sec:spatial} and~\ref{sec:reliab});
+\item lines~\ref{l:c0}--\ref{l:c1} combine the two estimates as in \Eq{eq:final} (Section~\ref{sec:combine}).
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, fill=white},
+  dec/.style={draw, diamond, aspect=2.6, align=center, inner sep=0.8pt},
+  arr/.style={-{Stealth[length=1.6mm]}, semithick}]
+\node[box, text width=78mm, fill=gray!10] (in) at (0,0) {Known readings $\mathcal{K}$ and missing readings $\mathcal{M}$, each $(lat, lon, t, v, s)$};
+\node[box, text width=78mm] (pre) at (0,-1.0) {Scale $lat$, $lon$, $t$ to $[0,1]$; sort each station's known readings by time;\ compute $\tau$ by \Eq{eq:tau} and $\delta$ by \Eq{eq:delta} (Algorithm~\ref{alg:scales})};
+\node[box, text width=36mm, fill=blue!6, anchor=north] (tp) at (-2.1,-1.75) {\textbf{Temporal path} (station $s$ only)\ $(t_b, v_b)$ and $(t_a, v_a)$ around $t$\ $v_T$ by \Eq{eq:vt}\ $c_T = 1/(1+g/\tau)$, \Eq{eq:ct}};
+\node[box, text width=36mm, fill=red!6, anchor=north] (sp) at (2.1,-1.75) {\textbf{Spatial path} (KNN-ST)\ $k$ nearest known readings by $d_{ST}$\ $v_S$ by \Eq{eq:idw}\ $c_S = 1/(1+\bar D/\delta)$, \Eq{eq:cs}};
+\node[box, text width=40mm] (lam) at (0,-3.75) {$\lambda = c_T/(c_T + c_S)$, \Eq{eq:lambda}};
+\node[dec] (d) at (0,-4.6) {$\lambda \ge \rho$\,?};
+\node[box, text width=36mm] (mix) at (-2.1,-5.55) {$\hat v = \lambda v_T + (1-\lambda) v_S$};
+\node[box, text width=36mm] (fb) at (2.1,-5.55) {Fallback rule: $\hat v = v_S$ (KNN-ST)};
+\node[box, text width=78mm, fill=gray!10] (out) at (0,-6.45) {Estimate $\hat v$ for every missing reading $x \in \mathcal{M}$};
+\draw[arr] (in) -- (pre);
+\draw[arr] (pre.south -| tp.north) -- (tp.north);
+\draw[arr] (pre.south -| sp.north) -- (sp.north);
+\draw[arr] (tp.south) |- (lam.west);
+\draw[arr] (sp.south) |- (lam.east);
+\draw[arr] (lam) -- (d);
+\draw[arr] (d.west) -| node[above, pos=0.3] {yes} (mix.north);
+\draw[arr] (d.east) -| node[above, pos=0.3] {no} (fb.north);
+\draw[arr] (mix.south) -- (mix.south |- out.north);
+\draw[arr] (fb.south) -- (fb.south |- out.north);
+\end{tikzpicture}
+\caption{Overall flow of SAFE for one missing reading $x$. The temporal and the spatial path are computed independently and combined by their confidence scores; the fallback rule returns the KNN-ST value when the temporal share $\lambda$ is below $\rho$.}
+\label{fig:flow}
+\end{figure}
+
+\begin{algorithm}[!t]
+\caption{SAFE}\label{alg:safe}
+\begin{algorithmic}[1]
+\Require known readings $\mathcal{K}$; missing readings $\mathcal{M}$; parameters $k, \alpha, \rho$
+\Ensure estimate $\hat v$ for every $x \in \mathcal{M}$
+\State compute $\tau$ and $\delta$ from $\mathcal{K}$ \Comment{Algorithm~\ref{alg:scales}}
+\State sort the known readings of each station by time
+\ForAll{$x \in \mathcal{M}$, with time $t$ and station $s$}
+  \State $(t_b, v_b) \gets$ last known reading of $s$ before $t$ \label{l:t0}
+  \State $(t_a, v_a) \gets$ first known reading of $s$ after $t$
+  \If{both readings exist}
+    \State $g \gets t_a - t_b$;\quad $w \gets (t - t_b)/g$
+    \State $v_T \gets (1-w)\,v_b + w\,v_a$ \Comment{\Eq{eq:vt}}
+    \State $c_T \gets 1/(1+g/\tau)$ \Comment{\Eq{eq:ct}}
+  \Else
+    \State $c_T \gets 0$ \Comment{no extrapolation}
+  \EndIf \label{l:t1}
+  \State $(y_i, D_i)_{i=1}^{k} \gets k$ nearest readings by $d_{ST}$ \label{l:s0}
+  \State $v_S \gets \sum_i (1/D_i)\,y_i \big/ \sum_j (1/D_j)$ \Comment{\Eq{eq:idw}}
+  \State $\bar D \gets (D_1 + \dots + D_k)/k$
+  \State $c_S \gets 1/(1 + \bar D/\delta)$ \Comment{\Eq{eq:cs}} \label{l:s1}
+  \State $\lambda \gets c_T/(c_T + c_S)$ \Comment{\Eq{eq:lambda}} \label{l:c0}
+  \If{$\lambda < \rho$}
+    \State $\hat v \gets v_S$ \Comment{fallback rule}
+  \Else
+    \State $\hat v \gets \lambda\, v_T + (1-\lambda)\, v_S$
+  \EndIf \label{l:c1}
+\EndFor
+\State \Return $\hat v$ for every $x \in \mathcal{M}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Temporal Estimate}\label{sec:temporal}
+The temporal path uses only the readings of station $s$, whose reading $x$ is missing. Let $(t_b, v_b)$ be the last known reading of $s$ before $t$ and $(t_a, v_a)$ the first after $t$. The interval from $t_b$ to $t_a$, in which $s$ has no known reading, is the gap of $x$, and its length $g = t_a - t_b$ (hours) is the time gap. The temporal estimate is the value at $t$ of the straight line joining the two readings,
+\begin{equation}
+v_T = (1-w)\, v_b + w\, v_a, \qquad w = \frac{t - t_b}{g} \label{eq:vt}
+\end{equation}
+where $w$ is the relative position of $t$ in the gap ($w = 0$ at $t_b$ and $w = 1$ at $t_a$). Since $0 < w < 1$, $v_T$ always lies between $v_b$ and $v_a$. For example, if a station reports a PM2.5 value of 42~$\mu$g/m$^3$ at 10:00 and 48~$\mu$g/m$^3$ at 16:00, then for a missing reading at 12:00 the time gap is $g = 6$ hours, $w = 2/6$ and $v_T = 44$~$\mu$g/m$^3$. Unlike repeating the last observed value, interpolation follows the trend across the gap~\cite{toye2025}. If $s$ has no known reading before or after $t$ (e.g., at the beginning or end of its record), the gap is undefined and no temporal estimate is computed; SAFE does not extrapolate, because extrapolation is unreliable.
+
+\subsection{Spatial Estimate}\label{sec:spatial}
+The spatial path of SAFE is KNN-ST (Section~\ref{sec:knnst}): the IDW estimate of \Eq{eq:idw} is used without change as the spatial estimate $v_S$, with $k = 4$ and $\alpha = 0.5$ as in~\cite{marchang2021}. SAFE scales the coordinates in the same way. Because $d_{ST}$ includes the time difference, the neighbors of $x$ can include readings of its own station close to time $t$ as well as readings of other stations.
+
+Fig.~\ref{fig:paths} shows, on a time--station view, the readings used by the two paths for a missing reading $x$ of station $s$ at 12:00. The temporal path uses the two readings of the same station at 10:00 and 16:00 (squares), so the time gap is 6 hours. The spatial path uses the $k = 4$ neighbors of $x$ under $d_{ST}$ with $\alpha = 0.5$ (circles). Two of these neighbors are the same two readings of station $s$, and the other two are readings of the nearest stations $s_1$ and $s_2$ at 12:00. The grey points are known readings that neither path uses.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/fig_two_paths.pdf}
+\caption{Readings used by the temporal and the spatial path for one missing reading $x$ (time--station view; $d_S$ is the scaled distance of each station from $s$, and one hour corresponds to 0.02 in scaled time).}
+\label{fig:paths}
+\end{figure}
+
+\subsection{Reliability of the Two Estimates}\label{sec:reliab}
+SAFE assigns each estimate a confidence score in $[0, 1]$ that expresses how reliable it is expected to be (1: fully reliable; near 0: unreliable). Both scores use $f(z) = 1/(1+z)$, where $z \ge 0$ is a distance divided by a reference length; $f$ equals 1 at $z = 0$ and 0.5 at $z = 1$ and decreases as $z$ grows.
+
+The temporal estimate is less reliable when the gap is long, because interpolation cannot reproduce peaks or dips inside the gap, such as a traffic peak in NO$_2$, and a longer gap can contain more of them. The temporal confidence therefore depends on $g$:
+\begin{equation}
+c_T = \frac{1}{1 + g/\tau} \label{eq:ct}
+\end{equation}
+Because $c_T$ depends on the time gap, we call it a gap-aware confidence score. All missing readings in the same gap receive the same $c_T$, since the interpolation error depends on the gap length and not on where $t$ lies in it; if no temporal estimate exists, $c_T = 0$. The time scale $\tau$ is the lag after which a station's readings have lost half of their correlation with their own past values, computed from the autocorrelation at lag $h$, which is 1 for identical patterns and near 0 for unrelated ones:
+\begin{equation}
+r(h) = \frac{\sum_t (u_t - \bar u)(u_{t+h} - \bar u)}{\sum_t (u_t - \bar u)^2} \label{eq:acf}
+\end{equation}
+where $u_t$ is the value at hour $t$, $\bar u$ is the mean, and each sum runs over the hours whose required values are known; each sum is divided by its number of terms, so that missing hours do not shrink $r(h)$. The time scale is the smallest lag at which $r(h)$ has fallen to one half:
+\begin{equation}
+\tau = \min\{\, h \ge 1 : r(h) \le 0.5 \,\} \label{eq:tau}
+\end{equation}
+The autocorrelation is averaged over all stations, which gives one $\tau$ per variable and per run. On the Seoul data with one year of readings, this gives $\tau \approx 16$ hours for PM2.5 and PM10 and $\tau = 8$ hours for NO$_2$, which varies faster. With this choice, $c_T = 0.5$ exactly when the time gap equals $\tau$. Fig.~\ref{fig:ct} plots $c_T$ for $\tau = 16$ hours: gaps of 1, 12, 24 and 48 hours give $c_T = 0.94$, 0.57, 0.40 and 0.25, respectively.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/fig_confidence.pdf}
+\caption{Temporal confidence score $c_T$ as a function of the time gap $g$ ($\tau = 16$ h). The dash-dotted line marks $g^*$ of \Eq{eq:gstar} for $c_S = 0.80$ and $\rho = 0.15$.}
+\label{fig:ct}
+\end{figure}
+
+The spatial estimate is less reliable when the neighbors are far from $x$, so its confidence uses their mean mixed distance $\bar D = \frac{1}{k}\sum_{i=1}^{k} D_i$:
+\begin{equation}
+c_S = \frac{1}{1 + \bar D/\delta} \label{eq:cs}
+\end{equation}
+The mean depends on all $k$ neighbors and is comparable across values of $k$. The space scale $\delta$ is the median spatial distance between all pairs of stations in scaled coordinates,
+\begin{equation}
+\delta = \operatorname*{median}_{i<j}\ d_S(p_i, p_j) \label{eq:delta}
+\end{equation}
+where $p_1, \dots, p_n$ are the station locations; the median is not affected by a few distant stations. With latitude and longitude scaled to $[0, 1]$, the 25 Seoul stations give $\delta \approx 0.47$. Note that $\bar D$ mixes space and time, whereas $\delta$ is purely spatial, so $\delta$ simply acts as a fixed reference length that controls how fast $c_S$ decreases. For example, with $\alpha = 0.5$, if all neighbors are readings of other stations taken at time $t$ and located at distance $\delta$ from $x$, then $\bar D = \alpha\delta$ and $c_S = 1/(1+\alpha) \approx 0.67$. When most neighbors are readings of station $s$ close to $t$, $\bar D$ is very small and $c_S$ is close to 1.
+
+\subsection{Combining the Two Estimates}\label{sec:combine}
+The final estimate weights each estimate in proportion to its confidence; the weight (share) of the temporal estimate is
+\begin{equation}
+\lambda = \frac{c_T}{c_T + c_S} \label{eq:lambda}
+\end{equation}
+and that of the spatial estimate is $1 - \lambda$; $\lambda \in [0, 1]$ is large when the temporal estimate is the more reliable one. A weighted average alone has a weakness: when the gap is very long, for example several days, interpolation misses all changes inside it, and the temporal estimate can be far from the true value. Its weight is then small but not zero, so it still shifts the final estimate away from the spatial estimate and can increase the error. SAFE therefore discards the temporal estimate when its share is below a fallback threshold $\rho$:
+\begin{equation}
+\hat v =
+\begin{cases}
+\lambda\, v_T + (1-\lambda)\, v_S, & \lambda \ge \rho\\
+v_S, & \lambda < \rho
+\end{cases} \label{eq:final}
+\end{equation}
+We use $\rho = 0.15$ throughout, so the temporal estimate is used only when it contributes at least 15\% of the final estimate. When the fallback rule applies, $\hat v$ is exactly the KNN-ST value, so on these readings SAFE has the same error as KNN-ST and cannot be less accurate. The rule also covers the case with no temporal estimate: $c_T = 0$ gives $\lambda = 0 < \rho$ and $\hat v = v_S$. A larger $\rho$ discards the temporal estimate more often, a smaller $\rho$ retains more of it, and $\rho = 0$ switches the rule off.
+
+As an illustration, let $\tau = 16$ hours and $c_S = 0.80$. For a gap of 6 hours, \Eq{eq:ct} gives $c_T = 0.73$, so $\lambda = 0.73/1.53 = 0.48 \ge \rho$ and the final estimate is close to the average of the two estimates. For a gap of one week (168 hours), $c_T = 0.087$ and $\lambda = 0.087/0.887 = 0.098 < \rho$, so the fallback rule applies and the final estimate is $v_S$.
+
+More generally, since $\lambda < \rho$ is equivalent to $c_T < \rho\, c_S/(1-\rho)$, and $c_T$ decreases as the time gap increases, the fallback rule applies to every gap longer than
+\begin{equation}
+g^* = \tau \left( \frac{1-\rho}{\rho}\, c_S - 1 \right) \label{eq:gstar}
+\end{equation}
+For $\rho = 0.15$, $\tau = 16$ hours and $c_S = 0.80$, \Eq{eq:gstar} gives $g^* = 57$ hours, which is marked by the dash-dotted line in Fig.~\ref{fig:ct}; the one-week gap above is longer than $g^*$. When $c_S$ is close to 1, $g^* \approx 4.7\tau$, which is about 75 hours for $\tau = 16$ hours. For gaps shorter than $g^*$, $\hat v$ lies between $v_T$ and $v_S$ and moves gradually toward $v_S$ as the gap grows. At $g = g^*$, the final estimate changes from $v_S + \rho(v_T - v_S)$ to $v_S$, a jump of at most $\rho\,|v_T - v_S|$.
+
+This guarantee covers only readings to which the fallback rule applies. Otherwise the weighted average can be less accurate than $v_S$ on an individual reading, but only by a limited amount. Let $v$ be the true value; from \Eq{eq:final},
+\begin{equation}
+|\hat v - v| - |v_S - v| \le \lambda \big( |v_T - v| - |v_S - v| \big) \label{eq:bound}
+\end{equation}
+Hence, on a single reading, the final estimate can be worse than the spatial estimate only if $v_T$ is worse than $v_S$, and then by at most a fraction $\lambda$ of the difference between their errors. Whether the total error is lower than that of KNN-ST is a question for the experiments of Section~\ref{sec:eval}.
+
+\subsection{Parameter Setting}\label{sec:params}
+Table~\ref{tab:params} summarizes the five parameters. $k$ and $\alpha$ are those of~\cite{marchang2021}; $\tau$ is computed from the data by \Eq{eq:tau} and $\delta$ by \Eq{eq:delta}, as given in Algorithm~\ref{alg:scales} (the search for $\tau$ stops at a maximum lag $H$, e.g., one week, in case $r(h)$ never falls to 0.5); and $\rho$ is a fixed design constant. None is tuned on the test error.
+
+\begin{table}[!t]
+\tabcaption{Parameter Setting of SAFE}\label{tab:params}
+\centering
+\footnotesize
+\begin{tabular}{@{}cllll@{}}
+\toprule
+ & Meaning & Value (Seoul) & How it is set\\
+\midrule
+$k$ & Number of neighbors & 4 & Same as KNN-ST~\cite{marchang2021}\\
+$\alpha$ & Weight of $d_S$ in $d_{ST}$ & 0.5 & Same as KNN-ST~\cite{marchang2021}\\
+$\tau$ & Time scale & \REStaurange{} h & From the data, \Eq{eq:tau}\\
+$\delta$ & Space scale & 0.47 & From the data, \Eq{eq:delta}\\
+$\rho$ & Fallback threshold & 0.15 & Fixed design constant\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[!t]
+\caption{Computing $\tau$ and $\delta$ From the Data}\label{alg:scales}
+\begin{algorithmic}[1]
+\Require known hourly readings $u_t$ of every station; station locations $p_1, \dots, p_n$; maximum lag $H$
+\Ensure time scale $\tau$; space scale $\delta$
+\State $h \gets 1$
+\While{$r(h) > 0.5$ \textbf{and} $h < H$} \Comment{$r(h)$ from \Eq{eq:acf}, averaged over stations}
+  \State $h \gets h + 1$
+\EndWhile
+\State $\tau \gets h$
+\State $L \gets$ empty list
+\For{$i = 1$ \textbf{to} $n-1$}
+  \For{$j = i+1$ \textbf{to} $n$}
+    \State append $d_S(p_i, p_j)$ to $L$
+  \EndFor
+\EndFor
+\State $\delta \gets$ median of $L$
+\State \Return $\tau, \delta$
+\end{algorithmic}
+\end{algorithm}
+
+% ======================================================================
+\section{Performance Evaluation}\label{sec:eval}
+\input{results_section}
+
+% ======================================================================
+\section{Conclusion and Future Directions}\label{sec:concl}
+\input{conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
