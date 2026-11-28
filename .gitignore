@@ -16,3 +16,7 @@ __pycache__/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# study_v2 raw data (not redistributable)
+/study_v2/data/
+/study_v2/results_v1_backup/

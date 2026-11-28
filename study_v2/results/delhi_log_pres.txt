@@ -1,0 +1,32 @@
+
+=== delhi pressure 2w: 1284 readings, 5 stations, 336 hours ===
+  loss 0.4: CS 0.2016  Interp 0.0005  KNN-ST 0.0006  KNN-T 0.0024  LAVIS 0.0005  LAVIS-noKNN 0.0005  LAVIS-noRes 0.0005  LAVIS-oneBeta 0.0005
+  loss 0.6: CS 0.3682  Interp 0.0006  KNN-ST 0.0007  KNN-T 0.0025  LAVIS 0.0006  LAVIS-noKNN 0.0006  LAVIS-noRes 0.0006  LAVIS-oneBeta 0.0006
+  loss 0.8: CS 0.6522  Interp 0.0009  KNN-ST 0.0009  KNN-T 0.0025  LAVIS 0.0009  LAVIS-noKNN 0.0009  LAVIS-noRes 0.0009  LAVIS-oneBeta 0.0009
+  loss 0.9: CS 0.8426  Interp 0.0012  KNN-ST 0.0011  KNN-T 0.0025  LAVIS 0.0012  LAVIS-noKNN 0.0012  LAVIS-noRes 0.0012  LAVIS-oneBeta 0.0012
+
+=== delhi pressure 1m: 3199 readings, 5 stations, 744 hours ===
+  loss 0.4: CS 0.1298  Interp 0.0007  KNN-ST 0.0009  KNN-T 0.0032  LAVIS 0.0007  LAVIS-noKNN 0.0007  LAVIS-noRes 0.0007  LAVIS-oneBeta 0.0007
+  loss 0.6: CS 0.2813  Interp 0.0009  KNN-ST 0.0010  KNN-T 0.0034  LAVIS 0.0009  LAVIS-noKNN 0.0009  LAVIS-noRes 0.0009  LAVIS-oneBeta 0.0009
+  loss 0.8: CS 0.5634  Interp 0.0013  KNN-ST 0.0014  KNN-T 0.0036  LAVIS 0.0013  LAVIS-noKNN 0.0013  LAVIS-noRes 0.0013  LAVIS-oneBeta 0.0013
+  loss 0.9: CS 0.7770  Interp 0.0017  KNN-ST 0.0017  KNN-T 0.0035  LAVIS 0.0017  LAVIS-noKNN 0.0017  LAVIS-noRes 0.0017  LAVIS-oneBeta 0.0017
+
+=== delhi pressure 3m: 8216 readings, 6 stations, 2184 hours ===
+  loss 0.4: CS 0.1464  Interp 0.0007  KNN-ST 0.0009  KNN-T 0.0044  LAVIS 0.0007  LAVIS-noKNN 0.0007  LAVIS-noRes 0.0007  LAVIS-oneBeta 0.0007
+  loss 0.6: CS 0.3032  Interp 0.0009  KNN-ST 0.0011  KNN-T 0.0043  LAVIS 0.0009  LAVIS-noKNN 0.0009  LAVIS-noRes 0.0009  LAVIS-oneBeta 0.0009
+  loss 0.8: CS 0.5787  Interp 0.0014  KNN-ST 0.0015  KNN-T 0.0042  LAVIS 0.0014  LAVIS-noKNN 0.0014  LAVIS-noRes 0.0014  LAVIS-oneBeta 0.0014
+  loss 0.9: CS 0.7958  Interp 0.0018  KNN-ST 0.0018  KNN-T 0.0040  LAVIS 0.0018  LAVIS-noKNN 0.0018  LAVIS-noRes 0.0018  LAVIS-oneBeta 0.0018
+
+=== delhi pressure 8m: 19484 readings, 6 stations, 5856 hours ===
+  loss 0.4: CS 0.1709  Interp 0.0008  KNN-ST 0.0010  KNN-T 0.0062  LAVIS 0.0008  LAVIS-noKNN 0.0008  LAVIS-noRes 0.0008  LAVIS-oneBeta 0.0008
+  loss 0.6: CS 0.3310  Interp 0.0011  KNN-ST 0.0013  KNN-T 0.0059  LAVIS 0.0011  LAVIS-noKNN 0.0011  LAVIS-noRes 0.0011  LAVIS-oneBeta 0.0011
+  loss 0.8: CS 0.6325  Interp 0.0016  KNN-ST 0.0019  KNN-T 0.0054  LAVIS 0.0016  LAVIS-noKNN 0.0016  LAVIS-noRes 0.0016  LAVIS-oneBeta 0.0016
+  loss 0.9: CS 0.8137  Interp 0.0022  KNN-ST 0.0022  KNN-T 0.0052  LAVIS 0.0022  LAVIS-noKNN 0.0022  LAVIS-noRes 0.0022  LAVIS-oneBeta 0.0022
+
+=== delhi pressure 1y: 28626 readings, 6 stations, 8784 hours ===
+  loss 0.4: CS 0.1697  Interp 0.0008  KNN-ST 0.0010  KNN-T 0.0071  LAVIS 0.0008  LAVIS-noKNN 0.0008  LAVIS-noRes 0.0008  LAVIS-oneBeta 0.0008
+  loss 0.6: CS 0.3326  Interp 0.0010  KNN-ST 0.0013  KNN-T 0.0067  LAVIS 0.0010  LAVIS-noKNN 0.0010  LAVIS-noRes 0.0010  LAVIS-oneBeta 0.0010
+  loss 0.8: CS 0.6036  Interp 0.0016  KNN-ST 0.0018  KNN-T 0.0061  LAVIS 0.0016  LAVIS-noKNN 0.0016  LAVIS-noRes 0.0016  LAVIS-oneBeta 0.0016
+  loss 0.9: CS 0.8334  Interp 0.0021  KNN-ST 0.0021  KNN-T 0.0058  LAVIS 0.0021  LAVIS-noKNN 0.0021  LAVIS-noRes 0.0021  LAVIS-oneBeta 0.0021
+
+Saved D:\safe-algo-proof-files\study_v2\code\..\results\delhi\runs_pres.csv

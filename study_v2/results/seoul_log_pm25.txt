@@ -1,0 +1,17 @@
+
+=== seoul PM2.5 2w: 8382 readings, 25 stations, 336 hours ===
+
+=== seoul PM2.5 1m: 18564 readings, 25 stations, 744 hours ===
+
+=== seoul PM2.5 3m: 53895 readings, 25 stations, 2160 hours ===
+
+=== seoul PM2.5 8m: 145531 readings, 25 stations, 5832 hours ===
+  loss 0.9: CS 0.3294  Interp 0.2595  KNN-ST 0.2650  KNN-T 0.2556  LAVIS 0.1888  LAVIS-noKNN 0.2308  LAVIS-noRes 0.1918  LAVIS-oneBeta 0.1889
+
+=== seoul PM2.5 1y: 218604 readings, 25 stations, 8760 hours ===
+  loss 0.4: CS 0.2003  Interp 0.1481  KNN-ST 0.1551  KNN-T 0.2397  LAVIS 0.1397  LAVIS-noKNN 0.1423  LAVIS-noRes 0.1444  LAVIS-oneBeta 0.1397
+  loss 0.6: CS 0.2145  Interp 0.1670  KNN-ST 0.1753  KNN-T 0.2465  LAVIS 0.1511  LAVIS-noKNN 0.1564  LAVIS-noRes 0.1567  LAVIS-oneBeta 0.1510
+  loss 0.8: CS 0.2421  Interp 0.2090  KNN-ST 0.2180  KNN-T 0.2577  LAVIS 0.1715  LAVIS-noKNN 0.1877  LAVIS-noRes 0.1769  LAVIS-oneBeta 0.1715
+  loss 0.9: CS 0.3368  Interp 0.2634  KNN-ST 0.2705  KNN-T 0.2615  LAVIS 0.1919  LAVIS-noKNN 0.2326  LAVIS-noRes 0.1954  LAVIS-oneBeta 0.1919
+
+Saved D:\safe-algo-proof-files\study_v2\code\..\results\seoul\runs.csv

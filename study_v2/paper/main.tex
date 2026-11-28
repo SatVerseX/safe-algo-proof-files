@@ -1,0 +1,480 @@
+\documentclass[journal,twoside]{IEEEtran}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocodex}   % numbered lines with vertical block lines
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{placeins}   % \FloatBarrier: all floats of a section appear before the next
+\usepackage{safestyle}   % same look as the earlier SAFE manuscript (IEEE colour journal style)
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algrenewcommand\alglinenumber[1]{\footnotesize #1:}
+\newcommand{\Eq}[1]{Eq.~(\ref{#1})}
+\newcommand{\M}{SAFE}
+\newtheorem{proposition}{Proposition}
+\input{numbers}
+\input{numbers_robust}
+
+\begin{document}
+
+\safetitle{SAFE: Training-Free, Validated and Loss-Adaptive Missing Data Inference for Sparse Mobile Crowdsensing With Fixed Stations}
+
+\safeauthor{Satish~Pal and Raza~Alam%
+\thanks{Satish Pal and Raza Alam are with the Department of Computer Science and Engineering, Assam University, Silchar, Assam, India (e-mail: satishpal@zohomail.in).}}
+
+\renewcommand{\safeshorttitle}{Pal and Alam: SAFE: Training-Free, Validated and Loss-Adaptive Missing Data Inference}
+\renewcommand{\safeabsfigure}{graphical_abstract_inpaper.pdf}   % graphical abstract inside the abstract box
+
+\safeabstract{%
+Sparse mobile crowdsensing (MCS) measures only some places at some times and estimates the rest. KNN-ST, a spatio-temporal variant of the $k$-nearest-neighbor method, makes these estimates without training, but it sets its space-time weight with the help of the deleted values, behaves the same at every missing rate, scales space against time arbitrarily, and ignores which station took a reading. This paper presents \M{} (Station-Aware Fusion of Temporal and Spatial Estimates), a training-free method for fixed environmental stations. For a missing reading, \M{} draws a straight line between the same station's readings before and after the gap, corrects it by how much nearby stations rose or fell over that gap, and mixes the result with a KNN-ST estimate measured in data-derived units of time and space. All settings are chosen by hiding known readings and checking how well they are predicted; under random loss, a hidden reading faces the same gaps as a missing one, so the settings follow the actual missing rate without using deleted values. On air-quality and weather data from Seoul, Mumbai and Delhi (\NUMconfigs{} configurations, ten random deletion patterns each), \M{} is significantly more accurate than the best of KNN-ST, a tuned KNN-ST, compressive sensing and linear interpolation in \NUMsigbetter{} configurations and less accurate in \NUMsigworse{}, with a mean error reduction of \NUMmeanred\% at \NUMtimeyear{} times the run time of KNN-ST. The gain is large where neighboring stations vary together and close to zero where they do not.}{%
+Cross-validation, environmental monitoring, interpolation, k-nearest neighbors, missing data inference, mobile crowdsensing, spatio-temporal data.}
+
+\maketitle
+\thispagestyle{safefirst}
+\pagestyle{safe}
+
+% ======================================================================
+\section{Introduction}\label{sec:intro}
+\IEEEPARstart{E}{nvironmental} monitoring has long relied on wireless sensor networks of fixed sensors~\cite{akyildiz2002}, which are reliable but costly to install and maintain. Mobile crowdsensing (MCS) lowers the cost by collecting readings from sensor-equipped devices carried by people~\cite{burke2006,ganti2011}. Sparse MCS goes one step further: it measures only a small share of the space-time cells on purpose (a cell is one location at one time, for example one station at one hour) and infers the remaining ones from the correlation between readings that are close in space and time~\cite{wang2016}. The more accurately the missing readings are inferred, the fewer cells need to be sensed.
+
+This paper addresses missing data inference for environmental readings taken by fixed stations, such as air-quality and weather stations, each of which reports at regular times. Given the known readings, each with a station, a location, a time and a value, the task is to infer every missing reading. A useful method for sparse MCS meets four requirements: it needs no training, so that it runs online on whatever data are available; it costs little; it stays accurate when 40\% to 90\% of the readings are missing (this share is the \emph{missing rate}); and it works for short and long records and for different variables.
+
+KNN-ST~\cite{marchang2021} meets the first two requirements. It finds the $k$ known readings nearest to a missing reading under a distance that mixes space and time with a weight $\alpha$, and averages them so that closer readings count more (inverse-distance weighting). Its design and evaluation, however, have five shortcomings:
+\begin{enumerate}
+\item[S1)] $\alpha$ is chosen with the help of the errors on the deleted values, which are unknown in practice;
+\item[S2)] it behaves the same at every missing rate;
+\item[S3)] the scaling of space against time is arbitrary: both are rescaled to the range $[0,1]$, so one hour counts more in a short record than in a long one;
+\item[S4)] it ignores which station took a reading and the time order of a station's readings;
+\item[S5)] its evaluation covers one day of data and a single baseline, compressive sensing~\cite{zhu2013}.
+\end{enumerate}
+Simple time interpolation is a strong competitor that the evaluation of KNN-ST does not include: in a recent benchmark of imputation methods on real time series, linear interpolation has the lowest error of twelve methods~\cite{toye2025}.
+
+This paper presents \M{}, which removes these shortcomings without training. For a missing reading, \M{} draws a straight line between the same station's known readings before and after the missing hour (S4). It corrects this line by how far nearby stations moved away from their own straight line over the same hours, a quantity we call their \emph{residual}. It then mixes the result with a KNN-ST estimate whose distances are measured in a time unit and a space unit computed from the data (S3). Every setting is chosen by hiding known readings one at a time and checking how well they are predicted (S1), separately for every record and missing rate. The share of the straight-line estimate is chosen separately for each gap length, so \M{} relies on the line when gaps are short and on nearby stations when gaps are long (S2). \M{} is evaluated on three datasets, five data spans and four missing rates against KNN-ST, its time-only variant KNN-T, compressive sensing and linear interpolation (S5).
+
+\M{} is not a new kind of interpolation. Interpolating in time and then spatially smoothing the residuals is related to regression kriging and residual interpolation in geostatistics~\cite{cressie1993,hengl2007,li2011}, and the station correlation that \M{} exploits is also used by wkNNr~\cite{belachsen2022}. The contribution is a training-free combination of these ideas for sparse MCS, whose settings are validated from known readings in a way that adapts to the missing rate. The contributions are:
+\begin{itemize}
+\item a two-stage estimate (same-station interpolation plus spatially smoothed residuals over the same gap) blended with a rescaled KNN-ST estimate;
+\item a validation rule that uses known readings only and, under random loss, reproduces the gap distribution of the missing readings (Proposition~\ref{prop:gap}), so that the method adapts to the missing rate;
+\item an evaluation over three datasets, data spans of two weeks to one year, four loss probabilities, ten paired random deletions per configuration, five baselines (including a KNN-ST tuned in the same way as \M{}), an ablation and run times, with the success criterion fixed in advance: \M{} must match or beat the best baseline at every loss rate on every dataset, and the claims are narrowed wherever it does not.
+\end{itemize}
+
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:method} presents \M{}, Section~\ref{sec:eval} evaluates it, and Section~\ref{sec:concl} concludes.
+
+% ======================================================================
+\section{Related Work}\label{sec:related}
+
+\subsection{Sparse MCS and Global-Model Methods}
+Sparse MCS selects a few cells to sense and infers the others from spatio-temporal correlation~\cite{wang2016}. Compressive sensing recovers a signal from few measurements~\cite{candes2006,donoho2006}; Zhu \emph{et al.}~\cite{zhu2013} use it to estimate urban traffic from probe vehicles by filling in a table of locations against time slots under the assumption that the table is built from a few common patterns (a low-rank matrix), fitted by alternating least squares; and the same idea is used for data loss in sensor networks~\cite{kong2014} and for sensor time series~\cite{song2020,liu2020}. In the evaluation of KNN-ST, compressive sensing gives poor results at high loss, because most cells are empty and there is too little data to fit the model~\cite{marchang2021}.
+
+\subsection{Learning-Based Methods}
+Regression~\cite{marchang2022}, graph neural networks and graph attention~\cite{deuri2025,yang2024}, graph- and attention-based or generative completion~\cite{guo2024,wang2024}, diffusion models~\cite{liu2023pristi}, and recent methods for non-aligned data~\cite{du2026}, multi-task inference~\cite{zheng2026} and trust-aware inference~\cite{liu2026trust} learn a model from data. They can be accurate, but they need training data and computing resources, and the share of known readings to learn from shrinks as the missing rate grows. \M{} is not compared with them here; Section~\ref{sec:limits} discusses this.
+
+\subsection{Training-Free Methods}
+Last observation carried forward copies the previous value and is known to bias results when several readings in a row are missing~\cite{lachin2016}. Linear interpolation joins the known readings before and after a gap and is hard to beat on real time series~\cite{toye2025}. The $k$-nearest-neighbor rule~\cite{cover1967} with inverse-distance weighting~\cite{shepard1968} underlies KNN-ST~\cite{marchang2021}, which is described in Section~\ref{sec:knnst}. For air-quality stations, wkNNr~\cite{belachsen2022} weights other stations by how strongly their records are correlated with the imputed station and adds the readings one or two steps before and after; it works best on gaps of up to three hours. In geostatistics, regression kriging models a variable as a trend plus a residual and interpolates the residual by kriging, which weights nearby observations according to a fitted model of spatial correlation, the variogram~\cite{cressie1993,hengl2007}; comparative studies show that no spatial interpolator is best everywhere and that the choice depends on the data~\cite{li2011}. \M{} uses the same decomposition with a temporal trend per station and inverse-distance smoothing of the residuals, and it makes the choice among its estimates per dataset and missing rate by cross-validation~\cite{stone1974}.
+
+\subsection{KNN-ST}\label{sec:knnst}
+KNN-ST rescales latitude, longitude and time to the range $[0,1]$ over the data (min-max scaling). For two readings, $d_S$ is the Euclidean distance between their scaled locations and $d_T$ the absolute difference of their scaled times, and
+\begin{equation}
+d_{ST} = \alpha\, d_S + (1-\alpha)\, d_T, \qquad 0 \le \alpha \le 1 \label{eq:dst}
+\end{equation}
+For a missing reading, KNN-ST takes the $k$ known readings with the smallest $d_{ST}$, with values $y_i$ and distances $D_i$, and estimates
+\begin{equation}
+v_{\mathrm{KNN}} = \frac{\sum_{i=1}^{k} y_i / D_i}{\sum_{i=1}^{k} 1/D_i} \label{eq:idw}
+\end{equation}
+(if some $D_j = 0$, the estimate is $y_j$ itself). Closer neighbors thus get larger weights. $\alpha = 0$ gives KNN-T and $\alpha = 1$ gives KNN-S. The source paper uses $k = 4$ and selects $\alpha$ by the errors of KNN-S and KNN-T on the deleted readings.
+
+\subsection{Research Gap}\label{sec:gap}
+Existing approaches leave a gap for training-free inference in sparse MCS. Global-model methods need iterative optimization and fail when too few readings remain, and learned methods need training data. Linear interpolation uses only the station of the missing reading and ignores its neighbors, and wkNNr weights neighboring stations but is designed for short gaps. Regression kriging separates a trend from spatially correlated residuals, but it fits a variogram and is not designed for sparse MCS, where the missing rate changes from one record to the next. KNN-ST is training-free and designed for sparse MCS, but it has the five shortcomings S1--S5 listed in Section~\ref{sec:intro}. To our knowledge, no existing method combines same-station interpolation, spatially smoothed residuals and KNN-ST without training, and chooses its settings from known readings in a way that follows the missing rate. Table~\ref{tab:gaps} lists these shortcomings and how \M{} addresses each.
+
+\begin{table}[!htbp]
+\tabcaption{Shortcomings of KNN-ST and How \M{} Addresses Them}\label{tab:gaps}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{36mm}p{45mm}@{}}
+\toprule
+Shortcoming of KNN-ST~\cite{marchang2021} & \M{}\\
+\midrule
+S1: $\alpha$ set with deleted values & $\alpha$, $\gamma$, $\beta_b$ chosen on left-out \emph{known} readings\\
+S2: same behavior at every missing rate & settings re-chosen per record and missing rate; $\beta_b$ per gap length\\
+S3: arbitrary space--time scaling & distances in units of $\delta$ (space) and $\tau$ (time), both from the data\\
+S4: no station identity or time order & same-station interpolation and residuals over the same gap\\
+S5: one day, one baseline & 5 spans, 4 loss rates, 10 paired runs, 5 baselines, 3 datasets\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+\section{Proposed Method}\label{sec:method}
+This section states the problem, gives an overview of \M{}, and then describes each of its parts.
+
+\subsection{Problem Statement}
+Stations $s = 1, \dots, S$ at fixed locations $p_s$ report readings at hours $t = 1, \dots, T$. Let $x_{t,s}$ be the reading of station $s$ at hour $t$. A cell is \emph{known} if its value is available (set $\mathcal{K}$) and \emph{missing} if the station is expected to report but the value is not sensed or is lost (set $\mathcal{M}$). The task is to estimate $x_{t,s}$ for every $(t,s) \in \mathcal{M}$ from the values in $\mathcal{K}$. In words: for every station and hour whose reading is missing, \M{} estimates the reading from all the readings that are known. Table~\ref{tab:symbols} lists the symbols.
+
+\begin{table}[!htbp]
+\tabcaption{Symbols and Their Meanings}\label{tab:symbols}
+\centering
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$\mathcal{K}, \mathcal{M}$ & Known and missing cells (station, hour)\\
+$x_{t,s}$ & Reading of station $s$ at hour $t$\\
+$t_b, t_a$ & Last known hour of $s$ before $t$, first after $t$\\
+$g$ & Gap $t_a - t_b$ (hours)\\
+$v_T$ & Temporal estimate (same-station interpolation)\\
+$r$ & Residual estimate from nearby stations\\
+$v_S$ & Spatial estimate (rescaled KNN-ST)\\
+$\tau, \delta$ & Time scale (hours), space scale\\
+$\alpha$ & Weight of space in the KNN-ST distance\\
+$\gamma$ & Weight of the residual estimate\\
+$\beta_b$ & Share of the temporal estimate for gap bin $b$\\
+$k, m$ & Neighbors in KNN-ST; stations in the residual\\
+$\mathcal{V}$ & Known cells used for validation\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Overview}
+Fig.~\ref{fig:flow} shows the flow of \M{} and Algorithm~\ref{alg:safe} gives its steps. \M{} first computes the time scale $\tau$ and the space scale $\delta$ from the known readings (Section~\ref{sec:scales}). It then chooses its settings by leave-one-out validation on known readings (Section~\ref{sec:valid}). Finally, for every missing cell it computes three estimates---the temporal estimate $v_T$, the residual estimate $r$ and the spatial estimate $v_S$ (Sections~\ref{sec:temporal}--\ref{sec:spatial})---and combines them (Section~\ref{sec:combine}). The subsections below describe the scales, the three estimates and their combination first, and the validation last, because the validation uses all of them.
+
+\begin{figure}[!htbp]
+\centering
+% flow diagram drawn in draw.io (../diagrams/safe_flow.drawio); the TikZ copy below is used until it is exported to PDF
+\IfFileExists{../diagrams/safe_flow.pdf}{\includegraphics[width=\columnwidth]{../diagrams/safe_flow.pdf}}{%
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, fill=white},
+  dec/.style={draw, diamond, aspect=2.6, align=center, inner sep=0.8pt},
+  arr/.style={-{Stealth[length=1.6mm]}, semithick}]
+\node[box, text width=80mm, fill=gray!10] (in) at (0,0) {Hourly readings of fixed stations: known cells $\mathcal{K}$, missing cells $\mathcal{M}$};
+\node[box, text width=80mm] (sc) at (0,-0.75) {\textbf{Step 1.} Time scale $\tau$ and space scale $\delta$ from $\mathcal{K}$};
+\node[box, text width=80mm, fill=orange!8] (va) at (0,-1.6) {\textbf{Step 2.} Leave-one-out validation on known readings only:\\ choose $\alpha$, $\gamma$ and $\beta_b$ for every gap bin $b$};
+\node[box, text width=24mm, fill=blue!6] (tp) at (-2.8,-2.85) {\textbf{Temporal} $v_T$\\ same station,\\ line across gap $g$};
+\node[box, text width=24mm, fill=teal!8] (rp) at (0,-2.85) {\textbf{Residual} $r$\\ $m$ nearest stations\\ over the same gap};
+\node[box, text width=24mm, fill=red!6] (sp) at (2.8,-2.85) {\textbf{Spatial} $v_S$\\ KNN-ST in units\\ of $\delta$ and $\tau$};
+\node[dec] (d) at (0,-4.05) {station $s$ has a\\ known reading?};
+\node[box, text width=44mm] (mix) at (-1.75,-5.05) {$\hat v = \beta_b (v_T + \gamma r) + (1-\beta_b) v_S$};
+\node[box, text width=24mm] (fb) at (2.8,-5.05) {$\hat v = v_S$};
+\node[box, text width=80mm, fill=gray!10] (out) at (0,-5.8) {Estimate $\hat v$ for every missing cell};
+\draw[arr] (in) -- (sc); \draw[arr] (sc) -- (va);
+\draw[arr] (va.south -| tp.north) -- (tp.north); \draw[arr] (va) -- (rp); \draw[arr] (va.south -| sp.north) -- (sp.north);
+\draw[arr] (tp.south) |- (d.west); \draw[arr] (rp) -- (d); \draw[arr] (sp.south) |- (d.east);
+\draw[arr] (d.south west) -- node[left] {yes} (mix.north -| -1.2,0);
+\draw[arr] (d.south east) -- node[right] {no} (fb.north);
+\draw[arr] (mix) -- (mix.south |- out.north); \draw[arr] (fb) -- (fb.south |- out.north);
+\end{tikzpicture}}
+\caption{Overall flow of \M{}. All settings are chosen from known readings only; $b$ is the bin of the gap length $g$ of the missing cell.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Time and Space Scales}\label{sec:scales}
+KNN-ST adds a scaled distance in space to a scaled distance in time, so the result depends on how each is scaled. \M{} measures both in units that have a meaning for the data. The time scale $\tau$ is the lag, in hours, at which the autocorrelation of the readings falls to one half. The autocorrelation at lag $h$ measures how similar a station's readings are to its own readings $h$ hours later (1: identical; 0: unrelated):
+\begin{equation}
+\tau = \min\{h \ge 1 : \rho(h) \le 0.5\}, \quad \rho(h) = \frac{\sum_{s}\sum_{t} z_{t,s}\, z_{t+h,s}}{n(h)} \label{eq:tau}
+\end{equation}
+where $z_{t,s}$ is $x_{t,s}$ standardized by the mean and standard deviation of station $s$'s known readings, the sum runs over all pairs of known readings $h$ hours apart, and $n(h)$ is the number of such pairs. Pooling the pairs of all stations keeps $\rho(h)$ stable at high loss. The space scale $\delta$ is the median distance between two stations in min-max scaled coordinates. Over all runs, the median $\tau$ is \NUMtaus{} hours; for Seoul, $\delta = 0.47$. In these units, two readings $\tau$ hours apart count as far apart as two stations a typical station distance apart.
+
+\subsection{Temporal Estimate}\label{sec:temporal}
+Let $t_b$ be the last hour before $t$ at which station $s$ has a known reading and $t_a$ the first such hour after $t$; the gap is $g = t_a - t_b$. The temporal estimate is the value at hour $t$ of the straight line between the two readings,
+\begin{equation}
+v_T = (1-w)\, x_{t_b,s} + w\, x_{t_a,s}, \qquad w = \frac{t - t_b}{g} \label{eq:vt}
+\end{equation}
+For example, if a station reads 42 at 10:00 and 48 at 16:00, its temporal estimate at 12:00 is 44. At the start or end of a station's record, where only one of the two readings exists, $v_T$ is that reading ($w = 1$ or $w = 0$), and the cell is placed in a separate \emph{edge} bin.
+
+\subsection{Residual Estimate}\label{sec:residual}
+A straight line cannot follow a peak or a dip inside the gap, such as a traffic peak in NO$_2$. Nearby stations that have a known reading at hour $t$ often show the same change. For such a station $j$, let $F_j(\cdot)$ be its own readings interpolated in time; its residual over the same gap is
+\begin{equation}
+e_j = x_{t,j} - \big[(1-w)\, F_j(t_b) + w\, F_j(t_a)\big] \label{eq:res}
+\end{equation}
+that is, how far station $j$ departs at hour $t$ from the straight line over the same interval. The residual estimate averages the residuals of the $m$ nearest stations with a known reading at $t$, rescaled to the variability of station $s$ and weighted by inverse distance:
+\begin{equation}
+r = \frac{\sum_{j \in N_m} \omega_j\, (\sigma_s/\sigma_j)\, e_j}{\sum_{j \in N_m} \omega_j}, \qquad \omega_j = \frac{\delta}{d_S(p_s, p_j)} \label{eq:r}
+\end{equation}
+where $\sigma_j$ is the standard deviation of station $j$'s known readings, so that a residual from a station whose readings vary more (or less) than those of station $s$ is scaled to station $s$, and closer stations get larger weights. If no other station has a known reading at $t$, $r = 0$. The corrected temporal estimate is $v_T + \gamma r$, where the weight $\gamma \in [0,1]$ is chosen by validation ($\gamma = 0$: no correction). This is the residual-interpolation idea of regression kriging~\cite{hengl2007}, with a per-station temporal trend and inverse-distance smoothing instead of a fitted variogram, so nothing is trained.
+
+\subsection{Spatial Estimate}\label{sec:spatial}
+The spatial estimate $v_S$ is KNN-ST, \Eq{eq:idw}, with $k = 4$ and the distance
+\begin{equation}
+d = \alpha\, \frac{d_S}{\delta} + (1-\alpha)\, \frac{|t - t'|}{\tau} \label{eq:dnew}
+\end{equation}
+in which one unit of space is the typical distance between stations and one unit of time is the lag at which the readings lose half of their correlation. $\alpha$ is chosen by validation from $\{0, 0.25, 0.5, 0.75, 0.9, 0.97, 0.99, 1\}$; the grid is denser near 1 because, when $\tau$ is only a few hours, even a small weight on time lets the time distance dominate. Because the stations are fixed, the $k$ nearest readings of a station are its $k$ nearest readings in time; \M{} finds them exactly by binary search in each station's sorted readings.
+
+\subsection{Combination}\label{sec:combine}
+The final estimate is
+\begin{equation}
+\hat v = \beta_b\,(v_T + \gamma\, r) + (1-\beta_b)\, v_S \label{eq:final}
+\end{equation}
+where $b$ is the bin of the gap $g$ (2, 3--4, 5--8, 9--16, 17--48 and more than 48 hours, plus the edge bin) and $\beta_b \in \{0, 0.1, \dots, 1\}$ is the share of the corrected temporal estimate in that bin: $\beta_b = 1$ uses only the corrected line and $\beta_b = 0$ only the KNN-ST estimate. Short gaps are well served by interpolation and long gaps by the spatial estimate; the validation finds where the change happens for the data at hand. If station $s$ has no known reading at all, $\hat v = v_S$. Since $\hat v$ is a weighted average of $v_T + \gamma r$ and $v_S$ with weights between 0 and 1, its error on a cell is never larger than the larger of their two errors.
+
+\subsection{Validation on Known Readings}\label{sec:valid}
+The idea of the validation is simple: hide a known reading, estimate it as if it were missing, and compare the estimate with its true value. Repeated over many known readings, this shows which settings work best on the data at hand. In detail, the settings $\alpha$, $\gamma$ and $\beta_b$ are chosen on a random sample $\mathcal{V} \subset \mathcal{K}$ of $|\mathcal{V}| = 4000$ known readings (all of them if fewer). Each $i \in \mathcal{V}$ is left out in turn: its own station's bounding readings $t_b, t_a$ are the nearest known readings strictly before and after it, it is not its own neighbor in KNN-ST, and its residual uses other stations only. First, $\alpha$ is the value with the smallest absolute error of $v_S$ on $\mathcal{V}$. Then, for each $\gamma$ in $\{0, 0.25, 0.5, 0.75, 1\}$, $\beta_b$ is the value with the smallest absolute error in each bin $b$ (bins with fewer than 30 validation cells use one $\beta$ fitted on all of them), and $\gamma$ is the value with the smallest total error. All errors are absolute, in line with the normalized error used for evaluation. The deleted readings are never used.
+
+The validation is useful only if a left-out known reading looks like a missing one. Under the random loss model, it does:
+
+\begin{proposition}\label{prop:gap}
+Let every cell that holds a reading be deleted independently with probability $p$. Then, for any cell $(t,s)$, the gap $g$ and the set of stations with a known reading at hour $t$ have the same distribution whether $(t,s)$ is known (and left out) or missing.
+\end{proposition}
+\begin{proof}
+Both quantities are functions of the deletion indicators of cells other than $(t,s)$: $g$ depends on the cells of station $s$ at other hours, and the set of stations depends on the other cells at hour $t$. These indicators are independent of the indicator of $(t,s)$, so their joint distribution, and hence that of $g$ and of the station set, does not depend on whether $(t,s)$ is deleted.
+\end{proof}
+In words: whether a reading is hidden by us or lost by the network, it sees the same pattern of gaps around it, so the hidden readings are a fair test. Consequently, the error on $\mathcal{V}$ estimates the error on $\mathcal{M}$ at the current missing rate, and the selected settings change with the missing rate: as $p$ grows, gaps lengthen, more cells fall in the long-gap bins, and the validation shifts weight to $v_S$ where interpolation becomes unreliable. The only difference is that the left-out reading is absent from the data used for the other estimates, which is negligible for $|\mathcal{K}| \gg 1$. Under block losses (a whole station or a whole interval missing), the proposition does not hold; Section~\ref{sec:limits} discusses this case.
+
+\begin{algorithm}[!t]
+\caption{\M{}}\label{alg:safe}
+\begin{algorithmic}[1]
+\Require known cells $\mathcal{K}$; missing cells $\mathcal{M}$; station locations; $k = 4$, $m = 4$
+\Ensure estimate $\hat v$ for every $(t,s) \in \mathcal{M}$
+\State compute $\tau$ by \Eq{eq:tau} and $\delta$ \label{l:scales}\Comment{Section~\ref{sec:scales}}
+\State sort the known readings of each station by time; interpolate each station: $F_j$
+\State $\mathcal{V} \gets$ random sample of $\mathcal{K}$ \label{l:v0}
+\ForAll{$i \in \mathcal{V}$} \Comment{$i$ left out of its own estimates}
+  \State compute $v_T^{(i)}$, $r^{(i)}$, bin $b^{(i)}$ by Eqs.~(\ref{eq:vt})--(\ref{eq:r})
+  \State compute $v_S^{(i)}(\alpha)$ for every $\alpha$ in the grid by \Eq{eq:dnew}
+\EndFor
+\State $\alpha \gets \arg\min_\alpha \sum_{i \in \mathcal{V}} |x_i - v_S^{(i)}(\alpha)|$
+\State choose $\gamma$ and $\beta_b$ for every bin $b$ with the smallest error of \Eq{eq:final} on $\mathcal{V}$ \label{l:v1}
+\ForAll{$(t,s) \in \mathcal{M}$} \label{l:e0}
+  \If{station $s$ has no known reading}
+    \State $\hat v \gets v_S$ \Comment{\Eq{eq:idw} with \Eq{eq:dnew}}
+  \Else
+    \State $t_b, t_a \gets$ bounding known hours of $s$ \Comment{binary search}
+    \State $v_T \gets$ \Eq{eq:vt};\ \ $r \gets$ \Eq{eq:r};\ \ $v_S \gets$ \Eq{eq:idw}
+    \State $b \gets$ bin of $g = t_a - t_b$
+    \State $\hat v \gets \beta_b (v_T + \gamma r) + (1-\beta_b) v_S$ \Comment{\Eq{eq:final}}
+  \EndIf
+\EndFor \label{l:e1}
+\State \Return $\hat v$ for every $(t,s) \in \mathcal{M}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Parameter Setting}\label{sec:params}
+Table~\ref{tab:params} summarizes the parameters of \M{}. Three are fixed ($k$, $m$ and $|\mathcal{V}|$), two are computed from the data ($\tau$ and $\delta$), and three are chosen on known readings ($\alpha$, $\gamma$ and $\beta_b$) as in Section~\ref{sec:valid}. None is tuned on the deleted readings.
+
+\begin{table}[!htbp]
+\tabcaption{Parameter Setting of \M{}}\label{tab:params}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}clp{20mm}p{27mm}@{}}
+\toprule
+ & Meaning & Value & How it is set\\
+\midrule
+$k$ & Neighbors in KNN-ST & 4 & Same as KNN-ST~\cite{marchang2021}\\
+$m$ & Stations in the residual & 4 & Fixed, equal to $k$\\
+$\tau$ & Time scale & from the data & \Eq{eq:tau}\\
+$\delta$ & Space scale & from the data & Median station distance\\
+$\alpha$ & Weight of space & $\{0, 0.25, 0.5, 0.75,$ $0.9, 0.97, 0.99, 1\}$ & Validation, Section~\ref{sec:valid}\\
+$\gamma$ & Weight of the residual & $\{0, 0.25, \dots, 1\}$ & Validation, Section~\ref{sec:valid}\\
+$\beta_b$ & Temporal share, bin $b$ & $\{0, 0.1, \dots, 1\}$ & Validation, Section~\ref{sec:valid}\\
+$|\mathcal{V}|$ & Validation readings & 4000 & Fixed\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+\section{Performance Evaluation}\label{sec:eval}
+\emph{System configuration.} All methods are implemented in Python~3.10 with NumPy~2.2 and pandas~2.3 and run in a single process, without a GPU, on a laptop with an AMD Ryzen~5 5600H processor (6 cores, 3.3~GHz), 14~GB of memory and Windows~11.
+
+The section first describes the datasets and the protocol. It then reports the accuracy of all methods, examines when \M{} helps and when it does not, checks the cleaning of the Mumbai data, and studies the parts of \M{}, its validation and its running time.
+
+\subsection{Datasets}
+Table~\ref{tab:data} summarizes the datasets. All are hourly readings of fixed stations, which is the scope of this paper. Before use, every dataset is audited for its time resolution, gaps, signs of gap filling by the provider and implausible values. Gap filling matters because a provider that fills gaps by interpolation makes interpolation look better than it is: the "true" values of some deleted readings are then themselves interpolated. Two signs reveal it: runs of identical values and runs of values on an exact straight line. A value that stays exactly constant for 24 hours or more is treated as a stuck sensor and is not used.
+
+\emph{Seoul}~\cite{seoul2020}: PM2.5, PM10 and NO$_2$ from 25 stations in 2017, one of the two datasets of~\cite{marchang2021}. The data are hourly at every station, cover 99.8\% of the station-hours and show no sign of filling (PM values are integers, so short runs of equal values are expected). Negative values, PM above 1000~$\mu$g/m$^3$ and NO$_2$ above 1~ppm are treated as unavailable.
+
+\emph{Mumbai}~\cite{mumbai2026}: PM2.5, PM10, NO$_2$ and O$_3$ from the stations of the Central Pollution Control Board (CPCB), 2023--2025. The file also contains ERA5 meteorological and GEOS-CF composition fields; these are model products, not station readings, and are not used. The audit shows that the pollutant columns have no missing value at all over three years, which is not plausible for station data. CPCB hourly values are averages of 15-minute readings and lie on a grid of $1/8$; 8--12\% of the values are off this grid, and about 60\% of these lie on an exact straight line between their neighbors, against 3--4\% of the other values. These values are therefore gaps filled by linear interpolation without a flag, and they are treated as unavailable. Three station IDs that average two CPCB stations are left out, which leaves 22 stations. After this cleaning, the coverage is 85--91\% and the share of values on exact straight lines (1.3--1.5\%) is close to that of the Seoul data. Because this cleaning rule is our own choice, Section~\ref{sec:robust} checks that the conclusions on Mumbai do not depend on it.
+
+\emph{Delhi}~\cite{delhi2026}: temperature, relative humidity and barometric pressure measured at seven continuous ambient air quality monitoring stations of the Delhi Pollution Control Committee and CPCB. The dataset gives no station coordinates; they are taken from the CPCB list of stations~\cite{cpcb2026list}. One station (ITO) has no meteorological sensors, so six stations remain (five to six for pressure). Pressure is reported partly in mmHg and partly in hPa, sometimes at the same station, and is converted to hPa. The record starts on 1 January 2024, the first hour at which all stations report. Delhi differs from the other two datasets: it has few stations, so the residual estimate has few neighbors, and its variables vary smoothly. Because pressure is about 985~hPa, its NE is small: an NE of 0.001 is an error of about 1~hPa.
+
+\begin{table}[!htbp]
+\tabcaption{Datasets}\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Dataset & Stations & Period & Step & Variables\\
+\midrule
+Seoul~\cite{seoul2020} & 25 & 2017 & 1 h & PM2.5, PM10, NO$_2$\\
+Mumbai~\cite{mumbai2026} & 22 & 2023 & 1 h & PM2.5, PM10, NO$_2$, O$_3$\\
+Delhi~\cite{delhi2026} & 6 & 2024 & 1 h & temperature, humidity, pressure\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Protocol}
+\emph{Data spans.} Each variable is evaluated over five spans starting at the first hour of the record: two weeks, one month, three months, eight months and one year.
+
+\emph{Missing data.} Following~\cite{marchang2021}, every reading is deleted independently with loss probability $p \in \{0.4, 0.6, 0.8, 0.9\}$; $p$ is the expected missing rate. A \emph{configuration} is one combination of dataset, variable, span and $p$. Every configuration is run ten times with different random deletions (random seeds 0--9); a given seed deletes the same readings for every method, so all comparisons are paired.
+
+\emph{Metric and tests.} The normalized error of~\cite{marchang2021}, $\mathrm{NE} = \sum_i |v_i - \hat v_i| / \sum_i |v_i|$ over the deleted readings, is reported as the mean over the ten runs. NE is the total absolute error divided by the total of the true values: 0 means perfect estimates, and 0.1 means that the errors add up to 10\% of the true values. The \emph{best baseline} of a configuration is whichever of KNN-ST, KNN-ST (validated), compressive sensing and interpolation has the lowest mean NE in it. For each configuration, \M{} is compared with the best baseline in that configuration by the two-sided Wilcoxon signed-rank test~\cite{wilcoxon1945} on the ten paired NE values, which checks whether \M{}'s error is consistently lower (or higher) across the ten runs; with ten pairs, the smallest possible $p$-value is 0.002. Because \NUMconfigs{} configurations are tested, we also report the counts after the Holm correction for multiple testing~\cite{holm1979}. The ten runs differ only in which readings are deleted, so the test measures how consistent the difference is over deletion patterns on the same data.
+
+\emph{Methods.} All settings are chosen from known readings only.
+\begin{itemize}
+\item \emph{KNN-ST}~\cite{marchang2021} with its source settings: $k = 4$, $\alpha = 0.5$, coordinates and time scaled to $[0,1]$, exact neighbor search.
+\item \emph{KNN-T}~\cite{marchang2021}: the same with $\alpha = 0$. Then every station's reading at the same hour has distance 0, so many readings tie; ties are broken by spatial distance, and readings at distance 0 are averaged. KNN-T thus averages the nearest stations' readings at the same hour, which is poor where stations differ in level, as in Mumbai.
+\item \emph{KNN-ST (validated)}: KNN-ST given the same advantages as \M{}: distances in units of $\tau$ and $\delta$, and $\alpha$ chosen by the same validation on known readings. It equals \M{} with $\beta_b = 0$, and it shows how much of \M{}'s gain comes from tuning alone.
+\item \emph{Compressive sensing} (CS)~\cite{zhu2013}, rebuilt on the matrix of hours by stations: the matrix is approximated by $r$ common patterns (low-rank completion), fitted by alternating least squares with regularization weight 1 and 100 iterations, values divided by their mean before the fit; $r \in \{2, 5, 10\}$ is chosen on a random 10\% of the known cells, and the final fit uses all known cells.
+\item \emph{Interpolation}: per-station linear interpolation in time, constant at the ends of the record; it is both a baseline and the first component of \M{}.
+\item \emph{\M{}} with $k = m = 4$ and the settings chosen as in Section~\ref{sec:valid}.
+\end{itemize}
+
+\subsection{Accuracy}
+Table~\ref{tab:loss} gives the NE of every method for every dataset, variable and loss probability, averaged over the five spans and ten runs, and Fig.~\ref{fig:loss} plots it against the loss probability. \M{} has the lowest or a tied-lowest NE in all 40 rows. Table~\ref{tab:mae} gives the same comparison as a mean absolute error in the units of each variable, which is easier to interpret than NE; for pressure, whose values are about 985~hPa, it is the only meaningful measure. Over the \NUMconfigs{} configurations, \M{} has a lower mean NE than the best baseline in \NUMbeatbest{}. Within a configuration, it is significantly better ($p < 0.05$) in \NUMsigbetter{}, not significantly different in \NUMnotsig{} and significantly worse in \NUMsigworse{} (Table~\ref{tab:success}). With ten runs, no single configuration can stay significant after a correction for \NUMconfigs{} tests (the smallest possible $p$-value, 0.002, is larger than $0.05/\NUMconfigs$), so we also test each dataset as a whole: over its configurations, \M{} has the lower mean NE in \NUMwinseoul{} on Seoul, \NUMwinmumbai{} on Mumbai and \NUMwindelhi{} on Delhi, and the Wilcoxon signed-rank test over the configurations gives $p =$ \NUMacrossseoul{}, \NUMacrossmumbai{} and \NUMacrossdelhi{}, respectively.
+
+The best baseline is interpolation in \NUMbestinterp{} configurations, the validated KNN-ST in \NUMbestknnv{} (mostly at loss 0.8 and 0.9), the source KNN-ST in \NUMbestknn{} and CS in \NUMbestcs{}. This confirms that interpolation is the baseline to beat for fixed stations~\cite{toye2025}, and it shows that tuning KNN-ST on known readings, which no earlier evaluation does, makes it much stronger at high loss: its mean NE over all configurations falls from 0.163 to 0.147, against 0.126 for \M{}. Averaged over all configurations, \M{} reduces the NE of the best baseline by \NUMmeanred\%, and by \NUMredA\%, \NUMredB\%, \NUMredC\% and \NUMredD\% at $p = 0.4$, 0.6, 0.8 and 0.9. The gain is largest at medium loss: at low loss most gaps are one or two hours long and interpolation is already accurate, and at high loss the validated KNN-ST already captures much of the information from nearby stations. On Seoul, \M{} is significantly better in all 60 configurations, with reductions of 10.2\%, 14.7\%, 11.1\% and 6.4\% at the four loss probabilities; on Delhi the reductions are 22.2\%, 24.5\%, 16.1\% and 7.2\%, and on Mumbai 2.1\%, 4.5\%, 6.8\% and 5.3\%.
+
+
+
+\begin{table*}[!t]
+\tabcaption{Normalized Error (Mean Over Five Spans and Ten Seeds). Best Value of Each Row in Bold. Last Column: Spans in Which \M{} Is Significantly Better Than the Best Baseline (Wilcoxon, $p<0.05$)}\label{tab:loss}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+Dataset, variable & Loss & KNN-ST & KNN-ST (val.) & KNN-T & CS & Interpolation & \M{} & \M{} better\\
+\midrule
+\input{tables/tab_by_loss}
+\end{tabular}
+\end{table*}
+
+\begin{table}[!htbp]
+\tabcaption{Success Criterion: Configurations in Which \M{} Is Significantly Better / Not Significantly Different / Significantly Worse Than the Best Baseline (Wilcoxon, $p<0.05$)}\label{tab:success}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Dataset & Config.\ per loss & $p=0.4$ & $p=0.6$ & $p=0.8$ & $p=0.9$\\
+\midrule
+\input{tables/tab_success}
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\tabcaption{Mean Absolute Error in Physical Units (Mean Over Spans and Runs) of the Best Baseline and of \M{}}\label{tab:mae}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{$p = 0.4$} & \multicolumn{2}{c}{$p = 0.9$}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Dataset, variable & Unit & Best & \M{} & Best & \M{}\\
+\midrule
+\input{tables/tab_mae}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_ne_vs_loss.pdf}
+\caption{Normalized error versus loss probability (mean over five spans and ten seeds; bars: one standard deviation over the runs). Each method has its own line style and marker; \M{} is the solid line with filled circles.}
+\label{fig:loss}
+\end{figure*}
+
+Fig.~\ref{fig:span} shows the effect of the data span. \M{} has the lowest NE at every span on every dataset, at both loss probabilities shown, so it keeps its lead for short and long records alike. On Seoul at loss 0.4, the NE of every method is slightly higher for eight months and one year than for shorter spans, which cover only the first months of the year. CS loses most where few readings remain: with few stations (Delhi) or at loss 0.9, many hours have no known reading at any station, and a low-rank model cannot recover such an hour; on Delhi at loss 0.9 its NE is about 0.7, against 0.05 for \M{}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_ne_vs_span.pdf}
+\caption{Normalized error versus data span at loss probability 0.4 and 0.9 (mean over variables and seeds).}
+\label{fig:span}
+\end{figure}
+
+\subsection{When Does \M{} Help?}\label{sec:when}
+\M{} does not win everywhere. The four configurations in which it is significantly worse are Delhi pressure with two weeks at loss 0.9 (by 4.1\%) and with three months at loss 0.8 (0.3\%), and Mumbai PM10 with eight months and PM2.5 with one year, both at loss 0.4 (by less than 0.2\%). The size of the gain follows one property of the data: how closely the hourly changes of a station follow those of its nearest station. Fig.~\ref{fig:corr} plots the mean reduction of every dataset and variable against the median correlation of these changes; the two are strongly related (Spearman rank correlation \NUMcorrrho{}, $p$~\NUMcorrp{}). The correlation is 0.83 for Delhi temperature, 0.82 for Delhi humidity, 0.48 for Seoul NO$_2$ and 0.32 for Mumbai O$_3$, where \M{} gains 15--30\%; it is 0.18--0.27 for Seoul PM2.5 and PM10, where \M{} gains 7--9\%; and it is below 0.1 for Mumbai PM2.5, PM10 and NO$_2$ and 0.00 for Delhi pressure, where \M{} gains 0--1.5\%. When neighboring stations do not move together, the residual and spatial estimates carry no information beyond the station's own line, and \M{} can only match interpolation. Delhi pressure is a further special case: it is reported in whole hPa, and its hourly changes are mostly rounding steps. The success criterion therefore holds in mean NE for every dataset at every loss rate, but not configuration by configuration: for weakly correlated stations, \M{} matches the best baseline instead of beating it, and in a few cases it is slightly worse.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/fig_corr.pdf}
+\caption{Mean error reduction of \M{} relative to the best baseline for every dataset and variable, against the median correlation between a station's hourly changes and those of its nearest station (one year of data). The dashed line marks no gain.}
+\label{fig:corr}
+\end{figure}
+
+\subsection{Robustness to the Cleaning of the Mumbai Data}\label{sec:robust}
+The Mumbai results depend on which values are treated as filled by the data provider. To check this, the Mumbai configurations with one and three months of data at loss 0.4 and 0.9 (16 configurations, ten runs each) are repeated with two other cleaning rules. The \emph{looser} rule removes only values that are off the $1/8$ grid \emph{and} lie on an exact straight line, that is, only values that are certainly interpolated. The \emph{stricter} rule removes every value that is off the grid \emph{or} lies on an exact straight line. Table~\ref{tab:robust} shows that the conclusions do not change: under all three rules, \M{} reduces the error by about 15\% for O$_3$ and by at most 1.5\% for PM2.5, PM10 and NO$_2$, and the mean reduction stays between \ROBlooserred\% and \ROBstricterred\%.
+
+\begin{table}[!htbp]
+\tabcaption{Mumbai Results Under Three Cleaning Rules (1 and 3 Months, Loss 0.4 and 0.9, 16 Configurations)}\label{tab:robust}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & Removed & Better/same/ & \multicolumn{5}{c}{Error reduction (\%)}\\
+\cmidrule(l){4-8}
+Rule & (\%) & worse & mean & PM2.5 & PM10 & NO$_2$ & O$_3$\\
+\midrule
+\input{tables/tab_robust}
+\end{tabular}
+\end{table}
+
+\subsection{Ablation}
+An ablation removes one part of a method at a time to show what each part contributes. Table~\ref{tab:abl} does this for \M{}: \emph{no KNN-ST} keeps $\beta_b = 1$ (interpolation plus residuals), \emph{no residual} keeps $\gamma = 0$, and \emph{one $\beta$} uses one share for all gap lengths. Interpolation alone is the starting point. At loss 0.4, the residual gives most of the gain on every dataset (Seoul: NE 0.1210 to 0.1103; Delhi: 0.0162 to 0.0109), and the spatial estimate adds little. At loss 0.9, both are needed: on Seoul and Delhi the spatial estimate gives the larger part (Seoul: 0.2551 to 0.1754 without the residual), and on Mumbai the two contribute about equally. The bin-wise $\beta_b$ changes the NE by at most 0.0007 relative to a single validated $\beta$, so the adaptation to the missing rate comes mostly from re-validating the settings for every run.
+
+\begin{table}[!htbp]
+\tabcaption{Ablation: NE (Mean Over Variables, Spans and Seeds)}\label{tab:abl}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Data & Loss & Interp. & No KNN-ST & No residual & One $\beta$ & \M{}\\
+\midrule
+\input{tables/tab_ablation}
+\end{tabular}
+\end{table}
+
+\subsection{Validation and Adaptation to the Missing Rate}
+Fig.~\ref{fig:valbeta}(a) compares, for every run of \M{}, the NE on the left-out known readings with the NE on the deleted readings. The two agree closely (correlation \NUMvalcorr{}, mean absolute difference \NUMvalgap{}), as Proposition~\ref{prop:gap} predicts: the validation error is a usable estimate of the test error, obtained without any deleted value. Fig.~\ref{fig:valbeta}(b) shows the selected share $\beta_b$ of the temporal estimate. At loss 0.4, it is 0.7--1.0 for every gap length. As the loss grows, it decreases, most for long gaps: at loss 0.9 and for gaps longer than 48 hours it falls to 0.23 on Seoul, 0.30 on Delhi and 0.36 on Mumbai, where interpolation misses most changes and the spatial estimate gains weight. This is the loss-adaptive behavior that a single fixed rule cannot provide. The selected $\alpha$ equals the KNN-ST default of 0.5 in only \NUMalphahalf\% of the runs.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/fig_valid_beta.pdf}
+\caption{Validation and adaptation. (a) NE on left-out known readings (validation) against NE on deleted readings (test), one point per run of \M{}; the dashed line marks equal values. (b) Selected share $\beta_b$ of the temporal estimate per gap bin (mean over runs).}
+\label{fig:valbeta}
+\end{figure}
+
+\subsection{Computational Cost and Running Time}\label{sec:cost}
+Let $N = |\mathcal{K}|$ and $S$ the number of stations. The scales take $O(N H)$ for at most $H$ lags and $O(S^2)$ for $\delta$; the bounding readings and the interpolated series $F_j$ take $O(TS)$. Per missing cell, $v_T$ costs $O(1)$, $r$ costs $O(S)$, and $v_S$ costs $O(S(\log N + k))$ for the exact neighbor search, as for KNN-ST. Validation repeats this for $|\mathcal{V}|$ cells and eight values of $\alpha$, plus a grid search of $5 \times 11$ settings per bin, which is independent of $N$. No iterative optimization or training is needed.
+
+Table~\ref{tab:time} gives the median run time per run, including the choice of settings. For a fair comparison, these times come from a separate benchmark in which every method runs alone on the same data (one variable per dataset, three spans, loss 0.9, three runs). Interpolation is the fastest. \M{} takes \NUMtimeratio{} times as long as KNN-ST, and \NUMtimeyear{} times as long for one year of data; the extra time is mostly the validation. The validated KNN-ST takes about as long as \M{}, since it runs the same validation. CS, with its rank selection and 100 iterations over the whole matrix, takes \NUMcsratio{} times as long as \M{} for one year. For one year of hourly data, \M{} needs \NUMsafeyear{}~s, depending on the number of stations.
+
+\begin{table}[!htbp]
+\tabcaption{Median Run Time (s) for the Shortest, a Middle and the Longest Data Span}\label{tab:time}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Data & Span & Interp. & KNN-T & KNN-ST & KNN-ST (val.) & \M{} & CS\\
+\midrule
+\input{tables/tab_time}
+\end{tabular}
+\end{table}
+
+\subsection{Limitations}\label{sec:limits}
+\M{} assumes fixed stations that report at regular times. Readings from moving sensors do not form a station-by-hour grid: on the Rome taxi temperature data used in~\cite{marchang2021,crawdad2015}, each taxi reports about 17 readings over four days while moving; that dataset is therefore outside the scope of this paper. The validation relies on random loss (Proposition~\ref{prop:gap}); under block losses, such as a station failing for days, left-out known readings have shorter gaps than the missing ones, and the validation is optimistic. On networks whose stations do not vary together, \M{} gains little over interpolation. Learned methods~\cite{deuri2025,yang2024,du2026,zheng2026} are not compared, since they need training data; such a comparison on the same deletions is future work.
+
+\FloatBarrier
+% ======================================================================
+\section{Conclusion and Future Directions}\label{sec:concl}
+This paper presents \M{}, a training-free method for missing data inference in sparse MCS with fixed stations. It combines same-station interpolation, spatially smoothed residuals of nearby stations over the same gap, and a KNN-ST estimate in data-derived units of time and space, and it chooses all its settings on left-out known readings, which under random loss reproduce the gaps of the missing readings. \M{} thus removes the need to set the space-time weight from deleted values, adapts to the missing rate, and uses the station identity and time order that KNN-ST ignores. Over \NUMconfigs{} configurations on three datasets with ten paired deletions each, it is significantly more accurate than the best baseline, which includes a KNN-ST tuned in the same way, in \NUMsigbetter{} and significantly less accurate in \NUMsigworse{}, at \NUMtimeyear{} times the run time of KNN-ST for one year of data. Its gain depends on how closely neighboring stations vary together: 15--30\% on Delhi temperature and humidity, Seoul NO$_2$ and Mumbai O$_3$, but close to zero on Mumbai PM2.5, PM10 and NO$_2$ and on Delhi pressure, where \M{} matches interpolation. Tuning KNN-ST on known readings alone already makes it much stronger at high loss, which supports the validation idea of \M{}. These conclusions on Mumbai hold under three different rules for cleaning its data.
+
+Several directions remain open. First, the validation assumes random loss; under block losses of whole stations or time intervals, the left-out readings should be chosen in blocks of the same shape, which keeps the method training-free. Second, the residual estimate uses fixed station weights; weights from the correlation between station records, as in wkNNr, could help where nearby stations behave differently. Third, readings from moving sensors require a temporal path that follows a sensor along its route. Finally, \M{} should be compared with learned methods for sparse MCS on the same deletions, and its validation error, which tracks the test error closely, could be used to decide which cells to sense next.
+
+\section*{Data and Code Availability}
+The three datasets are public~\cite{seoul2020,mumbai2026,delhi2026}, and the station coordinates for Delhi are taken from~\cite{cpcb2026list}. The code of all methods, the experiment scripts and the result files are available from the authors and will be released in a public repository [REPOSITORY URL] upon publication.
+
+\bibliographystyle{IEEEtranDOI}
+\bibliography{refs}
+
+\end{document}

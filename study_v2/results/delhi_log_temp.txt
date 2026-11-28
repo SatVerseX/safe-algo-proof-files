@@ -1,0 +1,32 @@
+
+=== delhi temperature 2w: 2016 readings, 6 stations, 336 hours ===
+  loss 0.4: CS 0.1307  Interp 0.0240  KNN-ST 0.0379  KNN-T 0.1604  LAVIS 0.0159  LAVIS-noKNN 0.0158  LAVIS-noRes 0.0240  LAVIS-oneBeta 0.0158
+  loss 0.6: CS 0.2279  Interp 0.0378  KNN-ST 0.0546  KNN-T 0.1623  LAVIS 0.0242  LAVIS-noKNN 0.0241  LAVIS-noRes 0.0378  LAVIS-oneBeta 0.0243
+  loss 0.8: CS 0.4964  Interp 0.0735  KNN-ST 0.0883  KNN-T 0.1547  LAVIS 0.0532  LAVIS-noKNN 0.0542  LAVIS-noRes 0.0714  LAVIS-oneBeta 0.0533
+  loss 0.9: CS 0.7335  Interp 0.1104  KNN-ST 0.1098  KNN-T 0.1506  LAVIS 0.0929  LAVIS-noKNN 0.0955  LAVIS-noRes 0.1043  LAVIS-oneBeta 0.0913
+
+=== delhi temperature 1m: 4445 readings, 6 stations, 744 hours ===
+  loss 0.4: CS 0.1101  Interp 0.0279  KNN-ST 0.0449  KNN-T 0.1778  LAVIS 0.0169  LAVIS-noKNN 0.0168  LAVIS-noRes 0.0279  LAVIS-oneBeta 0.0168
+  loss 0.6: CS 0.2049  Interp 0.0441  KNN-ST 0.0655  KNN-T 0.1764  LAVIS 0.0257  LAVIS-noKNN 0.0262  LAVIS-noRes 0.0441  LAVIS-oneBeta 0.0258
+  loss 0.8: CS 0.4542  Interp 0.0901  KNN-ST 0.1107  KNN-T 0.1647  LAVIS 0.0611  LAVIS-noKNN 0.0623  LAVIS-noRes 0.0827  LAVIS-oneBeta 0.0610
+  loss 0.9: CS 0.7000  Interp 0.1362  KNN-ST 0.1386  KNN-T 0.1615  LAVIS 0.1044  LAVIS-noKNN 0.1154  LAVIS-noRes 0.1150  LAVIS-oneBeta 0.1050
+
+=== delhi temperature 3m: 12723 readings, 6 stations, 2184 hours ===
+  loss 0.4: CS 0.1291  Interp 0.0253  KNN-ST 0.0417  KNN-T 0.1514  LAVIS 0.0164  LAVIS-noKNN 0.0164  LAVIS-noRes 0.0253  LAVIS-oneBeta 0.0164
+  loss 0.6: CS 0.2120  Interp 0.0408  KNN-ST 0.0629  KNN-T 0.1488  LAVIS 0.0251  LAVIS-noKNN 0.0252  LAVIS-noRes 0.0404  LAVIS-oneBeta 0.0252
+  loss 0.8: CS 0.4463  Interp 0.0861  KNN-ST 0.1094  KNN-T 0.1385  LAVIS 0.0587  LAVIS-noKNN 0.0608  LAVIS-noRes 0.0760  LAVIS-oneBeta 0.0590
+  loss 0.9: CS 0.7233  Interp 0.1342  KNN-ST 0.1388  KNN-T 0.1354  LAVIS 0.0950  LAVIS-noKNN 0.1134  LAVIS-noRes 0.1014  LAVIS-oneBeta 0.0962
+
+=== delhi temperature 8m: 33729 readings, 6 stations, 5856 hours ===
+  loss 0.4: CS 0.0762  Interp 0.0169  KNN-ST 0.0265  KNN-T 0.0737  LAVIS 0.0120  LAVIS-noKNN 0.0120  LAVIS-noRes 0.0169  LAVIS-oneBeta 0.0120
+  loss 0.6: CS 0.1595  Interp 0.0265  KNN-ST 0.0394  KNN-T 0.0723  LAVIS 0.0177  LAVIS-noKNN 0.0177  LAVIS-noRes 0.0265  LAVIS-oneBeta 0.0177
+  loss 0.8: CS 0.4049  Interp 0.0533  KNN-ST 0.0673  KNN-T 0.0689  LAVIS 0.0390  LAVIS-noKNN 0.0393  LAVIS-noRes 0.0523  LAVIS-oneBeta 0.0392
+  loss 0.9: CS 0.7026  Interp 0.0825  KNN-ST 0.0853  KNN-T 0.0692  LAVIS 0.0553  LAVIS-noKNN 0.0708  LAVIS-noRes 0.0573  LAVIS-oneBeta 0.0584
+
+=== delhi temperature 1y: 50958 readings, 6 stations, 8784 hours ===
+  loss 0.4: CS 0.0706  Interp 0.0168  KNN-ST 0.0267  KNN-T 0.0764  LAVIS 0.0116  LAVIS-noKNN 0.0116  LAVIS-noRes 0.0168  LAVIS-oneBeta 0.0116
+  loss 0.6: CS 0.1518  Interp 0.0268  KNN-ST 0.0400  KNN-T 0.0750  LAVIS 0.0175  LAVIS-noKNN 0.0175  LAVIS-noRes 0.0268  LAVIS-oneBeta 0.0175
+  loss 0.8: CS 0.4587  Interp 0.0544  KNN-ST 0.0684  KNN-T 0.0716  LAVIS 0.0396  LAVIS-noKNN 0.0397  LAVIS-noRes 0.0544  LAVIS-oneBeta 0.0397
+  loss 0.9: CS 0.6899  Interp 0.0836  KNN-ST 0.0865  KNN-T 0.0718  LAVIS 0.0565  LAVIS-noKNN 0.0714  LAVIS-noRes 0.0585  LAVIS-oneBeta 0.0595
+
+Saved D:\safe-algo-proof-files\study_v2\code\..\results\delhi\runs_temp.csv

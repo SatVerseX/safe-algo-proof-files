@@ -1,0 +1,158 @@
+\documentclass[border=3pt]{standalone}
+% Graphical abstract of the improved SAFE (same panel style as the earlier SAFE manuscript).
+% pdflatex graphical_abstract.tex                     -> stand-alone copy with a title
+% pdflatex "\def\notitle{}\input{graphical_abstract}"  -> copy shown inside the abstract box
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,shadows,positioning,shapes.geometric}
+\renewcommand{\sfdefault}{phv}
+\input{numbers}
+\definecolor{ieeeblue}{HTML}{004393}
+\definecolor{ieeeteal}{HTML}{007267}
+\colorlet{knn}{blue!85!black}
+\colorlet{safe}{red!85!black}
+\colorlet{tpath}{blue!70!black}
+\colorlet{spath}{red!75!black}
+\colorlet{rpath}{teal!80!black}
+\colorlet{vpath}{orange!85!black}
+
+\newcommand{\pin}[3]{%
+  \fill[#3] ($(#1,#2)+(-0.075,0.02)$) -- (#1,#2-0.16) -- ($(#1,#2)+(0.075,0.02)$) -- cycle;
+  \fill[#3] (#1,#2+0.03) circle (0.085);
+  \fill[white] (#1,#2+0.03) circle (0.032);}
+\newcommand{\panel}[7]{%
+  \fill[white, rounded corners=6pt, drop shadow={opacity=0.18, shadow xshift=0.6mm, shadow yshift=-0.6mm}]
+    (#1,#2) rectangle (#3,#4);
+  \draw[#7, line width=0.8pt, rounded corners=6pt] (#1,#2) rectangle (#3,#4);
+  \fill[#7, rounded corners=6pt] (#1,#4) rectangle (#3,#4-0.5);
+  \fill[#7] (#1,#4-0.32) rectangle (#3,#4-0.5);
+  \node[circle, fill=white, text=#7, font=\bfseries\scriptsize, inner sep=1pt, minimum size=11pt]
+    at (#1+0.3,#4-0.25) {#5};
+  \node[anchor=west, text=white, font=\bfseries\footnotesize] at (#1+0.52,#4-0.25) {#6};}
+
+\begin{document}
+\sffamily
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=2.2mm]}]
+
+\ifdefined\notitle\else
+\node[font=\bfseries\large, text=ieeeblue] at (9.3,6.75)
+  {SAFE: Training-Free, Validated and Loss-Adaptive Missing Data Inference};
+\fi
+
+% ================================================================ 1. problem
+\panel{0}{0}{3.7}{6.2}{1}{Sparse sensing}{ieeeteal}
+\begin{scope}
+  \clip[rounded corners=4pt] (0.2,1.45) rectangle (3.5,5.5);
+  \fill[ieeeteal!6] (0.2,1.45) rectangle (3.5,5.5);
+  \foreach \x in {0.6,1.1,...,3.5} \draw[ieeeteal!15] (\x,1.25) -- (\x,5.5);
+  \foreach \y in {1.6,2.1,...,5.5} \draw[ieeeteal!15] (0.2,\y) -- (3.5,\y);
+  \draw[blue!25, line width=5pt, line cap=round]
+    plot[smooth, tension=0.8] coordinates {(0.1,3.05) (0.8,3.45) (1.6,2.95) (2.4,3.35) (3.6,2.9)};
+\end{scope}
+\foreach \x/\y in {0.55/4.9, 1.45/4.55, 2.9/4.95, 0.7/2.3, 2.2/2.0, 3.15/2.45, 1.2/3.9}
+  {\pin{\x}{\y}{ieeeteal}}
+\foreach \x/\y in {2.2/4.1, 1.0/1.85, 3.05/3.95, 2.75/1.75, 0.45/3.75, 1.75/2.45}
+  {\pin{\x}{\y}{black!30}}
+\foreach \r/\o in {0.22/0.9, 0.36/0.55, 0.5/0.25}
+  \draw[safe, opacity=\o, line width=0.7pt] (1.95,3.55) circle (\r);
+\pin{1.95}{3.55}{safe}
+\node[circle, fill=safe, text=white, font=\bfseries\tiny, inner sep=0.6pt] at (2.2,3.85) {?};
+\node[align=center, text width=3.4cm, font=\tiny] at (1.85,0.72)
+  {{\scriptsize\bfseries 40--90\% of readings missing.}\\[1pt] Fixed stations, hourly readings; no training data, deleted values unknown.};
+
+% ================================================================ 2. temporal path + residual
+\panel{4.2}{3.25}{9.0}{6.2}{2}{Same station + nearby residual}{tpath}
+\begin{scope}[shift={(4.5,3.75)}]
+  \draw[->, black!60] (0,0) -- (2.85,0) node[below left, black!70, font=\tiny] {time};
+  \draw[->, black!60] (0,0) -- (0,1.55);
+  \fill[tpath!10] (0.75,0.02) rectangle (2.0,1.45);
+  \draw[black!25, line width=0.9pt] plot[smooth, tension=0.7]
+    coordinates {(0.1,0.55) (0.4,0.7) (0.75,0.8) (1.1,1.15) (1.35,1.25) (1.7,1.1) (2.0,1.05) (2.35,1.2) (2.7,1.02)};
+  \fill[tpath] (0.75-0.07,0.8-0.07) rectangle ++(0.14,0.14);
+  \fill[tpath] (2.0-0.07,1.05-0.07) rectangle ++(0.14,0.14);
+  \draw[tpath, densely dashed, line width=1pt] (0.75,0.8) -- (2.0,1.05);
+  \node[circle, fill=tpath, inner sep=1.2pt] at (1.35,0.92) {};
+  \draw[rpath, line width=1pt, ->] (1.35,0.95) -- (1.35,1.2);
+  \node[star, star points=5, fill=safe, inner sep=1.4pt] at (1.35,1.25) {};
+  \node[font=\tiny, text=tpath] at (1.62,0.72) {$v_T$};
+  \node[font=\tiny, text=rpath] at (1.12,1.1) {$\gamma r$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, tpath] (0.75,-0.05) -- (2.0,-0.05)
+    node[midway, below=2pt, font=\tiny] {gap $g$};
+\end{scope}
+% neighbour station: deviation from its own line over the same gap
+\begin{scope}[shift={(7.5,3.75)}]
+  \draw[->, black!50] (0,0) -- (1.35,0);
+  \draw[rpath!70, line width=0.8pt] plot[smooth, tension=0.7] coordinates {(0.05,0.45) (0.35,0.5) (0.7,0.95) (1.05,0.6) (1.3,0.55)};
+  \draw[rpath, densely dashed] (0.35,0.5) -- (1.05,0.6);
+  \draw[rpath, line width=1pt, ->] (0.7,0.55) -- (0.7,0.93);
+  \node[font=\tiny, text=rpath, align=center] at (0.68,1.35) {nearby station:\\ residual $r$};
+\end{scope}
+
+% ================================================================ 3. spatial path
+\panel{4.2}{0}{9.0}{3.0}{3}{Spatial path: rescaled KNN-ST}{spath}
+\begin{scope}[shift={(5.75,1.15)}]
+  \foreach \r in {0.4,0.75,1.1} \draw[spath!35, dashed] (0,0) circle (\r);
+  \foreach \a/\r in {35/0.95, 160/1.3, 250/1.05, 300/1.25, 95/1.35, 200/0.6}
+    \fill[black!30] (\a:\r) circle (0.05);
+  \foreach \a/\r in {20/0.3, 140/0.42, 230/0.55, 330/0.7} {
+    \draw[spath, line width=0.8pt] (0,0) -- (\a:\r);
+    \fill[spath] (\a:\r) circle (0.075);}
+  \node[star, star points=5, fill=safe, inner sep=1.4pt] at (0,0) {};
+\end{scope}
+\node[align=left, anchor=west, text width=2.0cm, font=\tiny] at (7.0,1.3)
+  {$k=4$ nearest readings $\Rightarrow v_S$\\[4pt]
+   {\color{spath}$d=\alpha\,d_S/\delta$\\ $\phantom{d}+(1-\alpha)\,|\Delta t|/\tau$}\\[3pt]
+   $\tau,\delta$ from the data};
+
+% ================================================================ 4. validated, loss-adaptive blend
+\panel{9.5}{0}{13.3}{6.2}{4}{Validated blend}{vpath}
+\draw[tpath, line width=2.2pt, ->] (9.0,4.7) .. controls (10.0,4.7) and (10.6,4.3) .. (11.05,3.95);
+\draw[spath, line width=2.2pt, ->] (9.0,2.45) .. controls (9.9,2.45) and (10.5,2.75) .. (10.95,3.15);
+\node[circle, draw=vpath, line width=1.2pt, fill=vpath!8, minimum size=1.15cm, font=\large] (mix)
+  at (11.4,3.55) {$\beta_b$};
+\node[font=\tiny, align=center, text width=3.5cm] at (11.4,5.25)
+  {settings chosen on \textbf{left-out known readings}; no deleted value is used};
+% beta per gap bin at loss 0.4 and 0.9
+\begin{scope}[shift={(10.05,1.15)}]
+  \draw[black!50, ->] (0,0) -- (2.9,0) node[below left, font=\tiny, text=black!60] {gap length};
+  \draw[black!50, ->] (0,0) -- (0,1.15);
+  \node[font=\tiny, text=black!60, anchor=east] at (-0.03,0.6) {$\beta_b$};
+  \draw[tpath, line width=1pt] plot coordinates {(0.2,0.92) (0.65,0.98) (1.1,0.97) (1.55,0.84) (2.0,0.96) (2.45,0.96)};
+  \draw[vpath, line width=1pt] plot coordinates {(0.2,0.65) (0.65,0.72) (1.1,0.64) (1.55,0.44) (2.0,0.34) (2.45,0.28)};
+  \node[font=\tiny, text=tpath, anchor=west] at (2.5,0.96) {40\%};
+  \node[font=\tiny, text=vpath, anchor=west] at (2.5,0.28) {90\%};
+\end{scope}
+\node[align=center, fill=vpath!8, rounded corners=3pt, inner sep=3pt, font=\tiny] at (11.4,0.55)
+  {$\hat v=\beta_b\,(v_T+\gamma r)+(1-\beta_b)\,v_S$};
+
+% ================================================================ 5. results
+\panel{13.8}{0}{18.6}{6.2}{5}{Results: \NUMdatasets{} datasets}{ieeeteal}
+\begin{scope}[shift={(14.45,2.4)}]
+  \draw[black!50] (0,0) -- (3.8,0);
+  \foreach \v in {10,20,30} {
+    \draw[black!15] (0,\v*0.075) -- (3.8,\v*0.075);
+    \node[font=\tiny, left, text=black!60] at (0,\v*0.075) {\v};}
+  \foreach \i/\l/\r in {0/40\%/\NUMredA, 1/60\%/\NUMredB, 2/80\%/\NUMredC, 3/90\%/\NUMredD} {
+    \fill[safe] (\i*0.92+0.25,0) rectangle ++(0.5,\r*0.075);
+    \node[font=\tiny, above] at (\i*0.92+0.5,\r*0.075) {\r};
+    \node[font=\tiny, below] at (\i*0.92+0.5,0) {\l};}
+  \node[font=\tiny, text=black!70, rotate=90] at (-0.5,1.2) {error reduction (\%)};
+  \node[font=\tiny, text=black!70, align=center] at (1.9,2.8) {vs.\ the best baseline (incl.\ tuned KNN-ST),\\ by share of missing readings};
+\end{scope}
+\tikzset{badge/.style={rounded corners=4pt, fill=#1!10, draw=#1, line width=0.6pt,
+  minimum width=2.2cm, text width=2.1cm, minimum height=0.82cm, align=center, inner sep=1pt, font=\tiny}}
+\node[badge=safe] at (15.05,1.4)
+  {{\bfseries\small \NUMbeatbest/\NUMconfigs}\\ configurations better};
+\node[badge=safe] at (17.35,1.4)
+  {{\bfseries\small $-$\NUMmeanred\%}\\ mean error};
+\node[badge=vpath] at (15.05,0.47)
+  {{\bfseries\small 0}\\ deleted values used};
+\node[badge=ieeeblue] at (17.35,0.48)
+  {{\bfseries\small \NUMtimeyear$\times$}\\ run time of KNN-ST};
+
+% ================================================================ flow arrows
+\draw[ieeeteal, line width=1.6pt, ->] (3.75,4.4) -- (4.15,4.7);
+\draw[ieeeteal, line width=1.6pt, ->] (3.75,2.2) -- (4.15,1.6);
+\draw[ieeeblue, line width=1.6pt, ->] (11.97,3.55) -- (13.75,3.55);
+\end{tikzpicture}
+\end{document}

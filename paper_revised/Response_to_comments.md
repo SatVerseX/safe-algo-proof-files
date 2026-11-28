@@ -48,3 +48,13 @@ All experiments were re-run on this machine with one protocol: Seoul 60 + Temper
 - **SAFE vs KNN-ST:** SAFE is better in all 640 runs. On Seoul data the reduction is 0.5–10.5% per run (mean 4.5%). One year at loss 0.4: NO2 8.4%, PM10 5.6%, PM2.5 3.8%; these are close to the old Table V. On the Temperature data the reduction is only 0.2–1.0%.
 - **Compressive sensing:** the old version failed (NE = 1.0) on NO2 because the regularization drove the very small NO2 values to zero. CS now runs on scaled values, which makes it a fair and stronger baseline. SAFE is better in 585 of 640 runs (59 of 64 configurations). **CS is better in 5 configurations** (NO2/PM10, 1–8 months, loss 0.6–0.8), by at most 0.024 NE. The old claim "beat CS in all 64 configurations" is therefore no longer made.
 - **Run time:** SAFE takes 1.04× the time of KNN-ST (previously 1.35–1.6×), because both now use an exact, vectorized neighbour search.
+
+## Second round (25 Nov 2026): points i–v, applied to this paper and to the new paper (`study_v2/paper`)
+
+| Point | Change |
+|---|---|
+| i. BibTeX: set the citation from a single code | Every reference is one entry in `refs.bib` and is cited only by `\cite{key}`. The DOI is a proper `doi` field (no hand-written links); `IEEEtranDOI.bst` (IEEEtran + DOI) prints it as "doi: …". A new reference is added from its DOI alone: `python ../study_v2/tools/doi2bib.py <DOI> --key <key> --add refs.bib`. |
+| ii. Method flow diagram in draw.io | Fig. 1 is now drawn in draw.io: `figures/safe_flow.drawio` (new paper: `study_v2/diagrams/lavis_flow.drawio`). The paper includes `figures/safe_flow.pdf` once it is exported from draw.io; until then the TikZ copy of the same diagram is shown. |
+| iii. Present tense | Remaining past-tense statements changed (Related Work, Results, Conclusion), e.g. "gave → gives", "had → has", "took → takes", "This paper presented → presents". |
+| iv. Reference list: category / retracted | All DOIs checked against Crossref, including the Retraction Watch data (`reference_check.md`, script `study_v2/tools/check_refs.py`): no retraction, withdrawal or expression of concern. Alwateer et al. (J. Comput. Commun., SCIRP; publisher on the archived Beall's list) is replaced by Lachin, Clin. Trials 2016. Toye et al. verified in PMLR 287 and its URL added. |
+| v. Line formatting of the algorithm | Algorithms use `algpseudocodex`: every line is numbered and each block (for/if/while) has a vertical line, without "end" lines. Line references in the text update automatically. |

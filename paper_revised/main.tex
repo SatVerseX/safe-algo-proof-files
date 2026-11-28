@@ -4,7 +4,7 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{algorithm}
-\usepackage{algpseudocode}
+\usepackage{algpseudocodex}  % numbered lines with vertical block lines
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc}
 \usepackage[hidelinks]{hyperref}
@@ -58,12 +58,12 @@ Section~\ref{sec:related} reviews related work, Section~\ref{sec:method} present
 \section{Related Work}\label{sec:related}
 
 \subsection{Global-Model and Learning-Based Methods}
-Compressive sensing recovers a full signal from a small number of measurements~\cite{candes2006,donoho2006}; in MCS, it has been used to estimate urban traffic from probe vehicles~\cite{zhu2013}. The readings form a table of locations against time slots, and the empty cells are inferred by fitting a low-rank model to the known cells by alternating least squares. As the baseline of KNN-ST~\cite{marchang2021}, it gave poor results at high loss rates: most cells are empty, so there is too little data to fit the model, and its error grew with the loss probability while that of KNN-ST stayed almost flat. Among learned methods for sparse MCS, tree-based regression performed well while simpler regressors did not~\cite{marchang2022}; graph neural networks~\cite{deuri2025}, graph attention networks~\cite{yang2024}, graph- and attention-based or generative matrix completion~\cite{guo2024,wang2024}, and diffusion models~\cite{liu2023pristi} have also been proposed. Recent work handles readings that are not aligned in space and time~\cite{du2026}, infers several sensing tasks at once without historical data~\cite{zheng2026}, and weights contributions by the trustworthiness of the workers~\cite{liu2026trust}. All these methods need training data and computing resources, and the small share of known readings in sparse MCS may leave little to learn from.
+Compressive sensing recovers a full signal from a small number of measurements~\cite{candes2006,donoho2006}; in MCS, it has been used to estimate urban traffic from probe vehicles~\cite{zhu2013}. The readings form a table of locations against time slots, and the empty cells are inferred by fitting a low-rank model to the known cells by alternating least squares. In the evaluation of KNN-ST~\cite{marchang2021}, it gives poor results at high loss rates: most cells are empty, so there is too little data to fit the model, and its error grows with the loss probability while that of KNN-ST stays almost flat. Among learned methods for sparse MCS, tree-based regression performs well while simpler regressors do not~\cite{marchang2022}; graph neural networks~\cite{deuri2025}, graph attention networks~\cite{yang2024}, graph- and attention-based or generative matrix completion~\cite{guo2024,wang2024}, and diffusion models~\cite{liu2023pristi} have also been proposed. Recent work handles readings that are not aligned in space and time~\cite{du2026}, infers several sensing tasks at once without historical data~\cite{zheng2026}, and weights contributions by the trustworthiness of the workers~\cite{liu2026trust}. All these methods need training data and computing resources, and the small share of known readings in sparse MCS may leave little to learn from.
 
 \subsection{Deterministic Methods}
-Some simple methods use only the readings of one station, where a gap is a stretch of consecutive missing readings between two known ones. Last observation carried forward (LOCF) and next observation carried backward (NOCB) copy the previous or the next known value, and both cause bias when several readings in a row are missing~\cite{alwateer2024}. Linear interpolation joins the known readings before and after the gap by a straight line; in a benchmark of twelve imputation methods on real glucose and heart rate recordings, it had the lowest error~\cite{toye2025}. These are health and not MCS data, but the result shows that simple interpolation is hard to beat, which is why SAFE uses it for its temporal path. These methods do not use readings from nearby stations.
+Some simple methods use only the readings of one station, where a gap is a stretch of consecutive missing readings between two known ones. Last observation carried forward (LOCF) and next observation carried backward (NOCB) copy the previous or the next known value, and LOCF is known to bias the results when several readings in a row are missing~\cite{lachin2016}; NOCB copies values in the opposite direction in the same way. Linear interpolation joins the known readings before and after the gap by a straight line; in a benchmark of twelve imputation methods on real glucose and heart rate recordings, it has the lowest error~\cite{toye2025}. These are health and not MCS data, but the result shows that simple interpolation is hard to beat, which is why SAFE uses it for its temporal path. These methods do not use readings from nearby stations.
 
-The $k$-nearest neighbors (KNN) rule~\cite{cover1967} averages the $k$ closest known readings and performs poorly when most values are missing~\cite{marchang2021}. KNN-ST~\cite{marchang2021} adapts it to sparse MCS as described in Section~\ref{sec:knnst}. On the Temperature data of~\cite{marchang2021}, KNN-T had a much lower error than KNN-S, and KNN-ST was slightly better than KNN-T; a rule that sets $\alpha$ from the errors of KNN-S and KNN-T gave $\alpha = 0.34$ there. All variants rank readings by a single distance, so none can single out the same station. The method wkNNr~\cite{belachsen2022}, designed for air-quality stations, weights the differences between stations by how strongly their records are correlated with the imputed station and adds the readings one or two time steps before and after as extra inputs; it worked best on gaps of up to three hours. The station correlation is thus a weight inside one distance, not a separate source of evidence. SAFE follows this line of deterministic methods.
+The $k$-nearest neighbors (KNN) rule~\cite{cover1967} averages the $k$ closest known readings and performs poorly when most values are missing~\cite{marchang2021}. KNN-ST~\cite{marchang2021} adapts it to sparse MCS as described in Section~\ref{sec:knnst}. On the Temperature data of~\cite{marchang2021}, KNN-T has a much lower error than KNN-S, and KNN-ST is slightly better than KNN-T; a rule that sets $\alpha$ from the errors of KNN-S and KNN-T gives $\alpha = 0.34$ there. All variants rank readings by a single distance, so none can single out the same station. The method wkNNr~\cite{belachsen2022}, designed for air-quality stations, weights the differences between stations by how strongly their records are correlated with the imputed station and adds the readings one or two time steps before and after as extra inputs; it works best on gaps of up to three hours. The station correlation is thus a weight inside one distance, not a separate source of evidence. SAFE follows this line of deterministic methods.
 
 \subsection{KNN-ST}\label{sec:knnst}
 KNN-ST~\cite{marchang2021} voxelizes the data and scales the three coordinates to a common range so that space and time distances can be added. For two readings, $d_S$ is the Euclidean distance between their scaled locations, and $d_T$ is the absolute difference between their scaled times. KNN-ST combines the two into the mixed distance
@@ -144,6 +144,8 @@ Fig.~\ref{fig:flow} shows the overall flow of SAFE and Algorithm~\ref{alg:safe} 
 
 \begin{figure}[!t]
 \centering
+% flow diagram drawn in draw.io (figures/safe_flow.drawio); this TikZ copy is used until it is exported to figures/safe_flow.pdf
+\IfFileExists{figures/safe_flow.pdf}{\includegraphics[width=\columnwidth]{figures/safe_flow.pdf}}{%
 \begin{tikzpicture}[font=\scriptsize,
   box/.style={draw, rounded corners=2pt, align=center, inner sep=2.5pt, fill=white},
   dec/.style={draw, diamond, aspect=2.6, align=center, inner sep=0.8pt},
@@ -167,7 +169,7 @@ Fig.~\ref{fig:flow} shows the overall flow of SAFE and Algorithm~\ref{alg:safe} 
 \draw[arr] (d.east) -| node[above, pos=0.3] {no} (fb.north);
 \draw[arr] (mix.south) -- (mix.south |- out.north);
 \draw[arr] (fb.south) -- (fb.south |- out.north);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{Overall flow of SAFE for one missing reading $x$. The temporal and the spatial path are computed independently and combined by their confidence scores; the fallback rule returns the KNN-ST value when the temporal share $\lambda$ is below $\rho$.}
 \label{fig:flow}
 \end{figure}
@@ -335,7 +337,7 @@ $\rho$ & Fallback threshold & 0.15 & Fixed design constant\\
 \section{Conclusion and Future Directions}\label{sec:concl}
 \input{conclusion}
 
-\bibliographystyle{IEEEtran}
+\bibliographystyle{IEEEtranDOI}
 \bibliography{refs}
 
 \end{document}
