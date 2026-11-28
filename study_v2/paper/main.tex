@@ -471,9 +471,6 @@ This paper presents \M{}, a training-free method for missing data inference in s
 
 Several directions remain open. First, the validation assumes random loss; under block losses of whole stations or time intervals, the left-out readings should be chosen in blocks of the same shape, which keeps the method training-free. Second, the residual estimate uses fixed station weights; weights from the correlation between station records, as in wkNNr, could help where nearby stations behave differently. Third, readings from moving sensors require a temporal path that follows a sensor along its route. Finally, \M{} should be compared with learned methods for sparse MCS on the same deletions, and its validation error, which tracks the test error closely, could be used to decide which cells to sense next.
 
-\section*{Data and Code Availability}
-The three datasets are public~\cite{seoul2020,mumbai2026,delhi2026}, and the station coordinates for Delhi are taken from~\cite{cpcb2026list}. The code of all methods, the experiment scripts and the result files are available from the authors and will be released in a public repository [REPOSITORY URL] upon publication.
-
 \bibliographystyle{IEEEtranDOI}
 \bibliography{refs}
 
